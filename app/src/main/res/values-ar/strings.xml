@@ -238,6 +238,14 @@
     <string name="widget_pref_bg_opacity">شفافية الخلفية</string>
     <string name="widget_pref_btn_save">حفظ</string>
 
+    <string name="widget_pref_content_title">المحتوى المرئي</string>
+    <string name="widget_pref_content_steps">الخطوات</string>
+    <string name="widget_pref_content_distance">المسافة</string>
+    <string name="widget_pref_content_percent">النسبة المئوية</string>
+    <string name="widget_pref_ring_reached_color">لون الهدف المحقق</string>
+
+    <string name="widget_pref_shuffle_preview">خلط المعاينة</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

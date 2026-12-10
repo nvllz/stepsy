@@ -214,6 +214,14 @@
     <string name="widget_pref_bg_opacity">Непрозрачност на фона</string>
     <string name="widget_pref_btn_save">Запазване</string>
 
+    <string name="widget_pref_content_title">Видимо съдържание</string>
+    <string name="widget_pref_content_steps">Стъпки</string>
+    <string name="widget_pref_content_distance">Разстояние</string>
+    <string name="widget_pref_content_percent">Процент</string>
+    <string name="widget_pref_ring_reached_color">Цвят при достигане</string>
+
+    <string name="widget_pref_shuffle_preview">Разбъркване на прегледа</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

@@ -3,6 +3,7 @@ package com.nvllz.stepsy.ui.widgetconfig
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import androidx.annotation.ColorRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -53,6 +54,15 @@ fun rememberWidgetPalette(
     val nightMode = LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK
     return remember(mode, useDynamicColors, opacityPercent, nightMode) {
         resolveWidgetPalette(context, mode, useDynamicColors, opacityPercent)
+    }
+}
+
+@Composable
+fun rememberWidgetColor(@ColorRes colorRes: Int, mode: WidgetThemeMode): Color {
+    val context = LocalContext.current
+    val nightMode = LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    return remember(colorRes, mode, nightMode) {
+        Color(ContextCompat.getColor(themedContext(context, mode.pref), colorRes))
     }
 }
 

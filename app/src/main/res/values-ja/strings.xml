@@ -214,6 +214,14 @@
     <string name="widget_pref_bg_opacity">背景の透明度</string>
     <string name="widget_pref_btn_save">保存</string>
 
+    <string name="widget_pref_content_title">表示内容</string>
+    <string name="widget_pref_content_steps">歩数</string>
+    <string name="widget_pref_content_distance">距離</string>
+    <string name="widget_pref_content_percent">パーセント</string>
+    <string name="widget_pref_ring_reached_color">達成時の色</string>
+
+    <string name="widget_pref_shuffle_preview">プレビューをシャッフル</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

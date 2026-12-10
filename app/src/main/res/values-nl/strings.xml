@@ -214,6 +214,14 @@
     <string name="widget_pref_bg_opacity">Dekking achtergrond</string>
     <string name="widget_pref_btn_save">Opslaan</string>
 
+    <string name="widget_pref_content_title">Zichtbare inhoud</string>
+    <string name="widget_pref_content_steps">Stappen</string>
+    <string name="widget_pref_content_distance">Afstand</string>
+    <string name="widget_pref_content_percent">Percentage</string>
+    <string name="widget_pref_ring_reached_color">Kleur bij bereiken</string>
+
+    <string name="widget_pref_shuffle_preview">Voorbeeld wisselen</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

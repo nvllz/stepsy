@@ -214,6 +214,14 @@
     <string name="widget_pref_bg_opacity">পটভূমির অস্পষ্টতা</string>
     <string name="widget_pref_btn_save">সংরক্ষণ করুন</string>
 
+    <string name="widget_pref_content_title">দৃশ্যমান বিষয়বস্তু</string>
+    <string name="widget_pref_content_steps">ধাপ</string>
+    <string name="widget_pref_content_distance">দূরত্ব</string>
+    <string name="widget_pref_content_percent">শতাংশ</string>
+    <string name="widget_pref_ring_reached_color">লক্ষ্য অর্জনের রঙ</string>
+
+    <string name="widget_pref_shuffle_preview">প্রিভিউ এলোমেলো করুন</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

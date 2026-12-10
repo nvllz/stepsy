@@ -31,6 +31,7 @@ class WidgetRingProvider : AppWidgetProvider() {
         private const val RING_BASE_DP = 96f
         private const val RING_STROKE_DP = 9f
         private const val RING_PROGRESS_STEPS = 200
+        private const val REACHED_LABEL_BLEND = 0.35f
 
         private class RingBitmapCache(
             val sizePx: Int,
@@ -121,67 +122,81 @@ class WidgetRingProvider : AppWidgetProvider() {
             val goal = AppPreferences.dailyGoalTarget
             val hasGoal = goal > 0
             val progress = if (hasGoal) steps / goal.toFloat() else 0f
+            val scaleFactor = values.textScale / 100f
 
             remoteViews.setTextViewText(
                 R.id.widget_ring_steps,
                 values.stepCountFormat.format(context, steps)
             )
-            if (hasGoal) {
-                val percent = NumberFormat.getIntegerInstance().format(
-                    (progress * 100f).toInt()
-                )
-                remoteViews.setViewVisibility(R.id.widget_ring_percent, View.VISIBLE)
-                remoteViews.setTextViewText(R.id.widget_ring_percent, "$percent%")
-            } else {
-                val distanceStr = context.getString(
-                    R.string.distance_today, Util.stepsToDistance(steps), Util.distanceUnit()
-                )
-                remoteViews.setViewVisibility(R.id.widget_ring_percent, View.VISIBLE)
-                remoteViews.setTextViewText(R.id.widget_ring_percent, distanceStr)
-            }
-
-            val scaleFactor = values.textScale / 100f
-            val resolvedContext = themedContext(context, values.themeMode.pref)
-
-            if (values.useDynamicColors && android.os.Build.VERSION.SDK_INT >= 31) {
-                val primaryColor = ContextCompat.getColor(resolvedContext, R.color.widgetPrimary)
-                val secondaryColor = ContextCompat.getColor(resolvedContext, R.color.widgetSecondary)
-                val bgColor = ContextCompat.getColor(resolvedContext, R.color.widgetBackground)
-                val alphaBgColor = ColorUtils.setAlphaComponent(bgColor, (255 * (values.opacity / 100f)).toInt())
-
-                remoteViews.setViewVisibility(R.id.widget_ring_background, View.GONE)
-                remoteViews.setInt(R.id.widget_ring_container, "setBackgroundColor", alphaBgColor)
-                remoteViews.setTextColor(R.id.widget_ring_steps, primaryColor)
-                remoteViews.setTextColor(R.id.widget_ring_percent, secondaryColor)
-                remoteViews.setImageViewBitmap(
-                    R.id.widget_ring_image,
-                    createRingBitmap(context, primaryColor, progress, scaleFactor)
-                )
-            } else {
-                val primaryColor = ContextCompat.getColor(resolvedContext, R.color.widgetPrimary_default)
-                val secondaryColor = ContextCompat.getColor(resolvedContext, R.color.widgetSecondary_default)
-                val bgColor = ContextCompat.getColor(resolvedContext, R.color.widgetBackground_default)
-                val alphaBgColor = ColorUtils.setAlphaComponent(bgColor, (255 * (values.opacity / 100f)).toInt())
-
-                remoteViews.setViewVisibility(R.id.widget_ring_background, View.GONE)
-                remoteViews.setInt(R.id.widget_ring_container, "setBackgroundColor", alphaBgColor)
-                remoteViews.setTextColor(R.id.widget_ring_steps, primaryColor)
-                remoteViews.setTextColor(R.id.widget_ring_percent, secondaryColor)
-                remoteViews.setImageViewBitmap(
-                    R.id.widget_ring_image,
-                    createRingBitmap(context, primaryColor, progress, scaleFactor)
-                )
-            }
-
             remoteViews.setTextViewTextSize(
                 R.id.widget_ring_steps,
                 TypedValue.COMPLEX_UNIT_SP,
                 20f * scaleFactor
             )
-            remoteViews.setTextViewTextSize(
+            remoteViews.setViewVisibility(
+                R.id.widget_ring_steps,
+                if (values.showSteps) View.VISIBLE else View.GONE
+            )
+
+            remoteViews.setViewVisibility(
                 R.id.widget_ring_percent,
-                TypedValue.COMPLEX_UNIT_SP,
-                11f * scaleFactor
+                if (values.showPercent) View.VISIBLE else View.GONE
+            )
+            if (values.showPercent) {
+                if (hasGoal) {
+                    val percent = NumberFormat.getIntegerInstance().format(
+                        (progress * 100f).toInt()
+                    )
+                    remoteViews.setTextViewText(R.id.widget_ring_percent, "$percent%")
+                } else {
+                    val distanceStr = context.getString(
+                        R.string.distance_today, Util.stepsToDistance(steps), Util.distanceUnit()
+                    )
+                    remoteViews.setTextViewText(R.id.widget_ring_percent, distanceStr)
+                }
+                remoteViews.setTextViewTextSize(
+                    R.id.widget_ring_percent,
+                    TypedValue.COMPLEX_UNIT_SP,
+                    11f * scaleFactor
+                )
+            }
+
+            val resolvedContext = themedContext(context, values.themeMode.pref)
+            val dynamic = values.useDynamicColors && android.os.Build.VERSION.SDK_INT >= 31
+
+            val primaryColor = ContextCompat.getColor(
+                resolvedContext,
+                if (dynamic) R.color.widgetPrimary else R.color.widgetPrimary_default,
+            )
+            val secondaryColor = ContextCompat.getColor(
+                resolvedContext,
+                if (dynamic) R.color.widgetSecondary else R.color.widgetSecondary_default,
+            )
+            val bgColor = ContextCompat.getColor(
+                resolvedContext,
+                if (dynamic) R.color.widgetBackground else R.color.widgetBackground_default,
+            )
+            val alphaBgColor = ColorUtils.setAlphaComponent(
+                bgColor, (255 * (values.opacity / 100f)).toInt()
+            )
+
+            val reachedColor = if (hasGoal && progress >= 1f) {
+                values.reachedColor.colorRes?.let { ContextCompat.getColor(resolvedContext, it) }
+            } else {
+                null
+            }
+            val ringColor = reachedColor ?: primaryColor
+            val labelColor = reachedColor
+                ?.let { ColorUtils.blendARGB(secondaryColor, it, REACHED_LABEL_BLEND) }
+                ?: secondaryColor
+
+            remoteViews.setViewVisibility(R.id.widget_ring_background, View.GONE)
+            remoteViews.setInt(R.id.widget_ring_container, "setBackgroundColor", alphaBgColor)
+            remoteViews.setTextColor(R.id.widget_ring_steps, ringColor)
+            remoteViews.setTextColor(R.id.widget_ring_percent, labelColor)
+            remoteViews.setImageViewBitmap(
+                R.id.widget_ring_image,
+                createRingBitmap(context, ringColor, progress, scaleFactor)
             )
 
             return remoteViews

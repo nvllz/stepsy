@@ -25,6 +25,12 @@
     <color name="widgetSecondary_default">#BCBCBC</color>
     <color name="widgetBackground_default">#80000000</color>
 
+    <color name="widgetReachedGreen">#5FD68C</color>
+    <color name="widgetReachedRed">#EE8A82</color>
+    <color name="widgetReachedBlue">#77ACDE</color>
+    <color name="widgetReachedOrange">#EDA36A</color>
+    <color name="widgetReachedPink">#F76A98</color>
+
     <color name="colorDialogSurface">#090909</color>
     <color name="colorMuted">#12999999</color>
 

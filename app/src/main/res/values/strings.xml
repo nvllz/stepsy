@@ -236,6 +236,12 @@
     <string name="widget_pref_text_scale">Content Scale</string>
     <string name="widget_pref_bg_opacity">Background Opacity</string>
     <string name="widget_pref_btn_save">Save</string>
+    <string name="widget_pref_content_title">Visible content</string>
+    <string name="widget_pref_content_steps">Steps</string>
+    <string name="widget_pref_content_distance">Distance</string>
+    <string name="widget_pref_content_percent">Percentage</string>
+    <string name="widget_pref_ring_reached_color">Reached color</string>
+    <string name="widget_pref_shuffle_preview">Shuffle preview</string>
 
     <!-- Units -->
     <string name="unit_ft">ft</string>

@@ -226,6 +226,14 @@
     <string name="widget_pref_bg_opacity">Przezroczystość tła</string>
     <string name="widget_pref_btn_save">Zapisz</string>
 
+    <string name="widget_pref_content_title">Widoczna zawartość</string>
+    <string name="widget_pref_content_steps">Kroki</string>
+    <string name="widget_pref_content_distance">Dystans</string>
+    <string name="widget_pref_content_percent">Procent</string>
+    <string name="widget_pref_ring_reached_color">Kolor po osiągnięciu</string>
+
+    <string name="widget_pref_shuffle_preview">Losuj podgląd</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

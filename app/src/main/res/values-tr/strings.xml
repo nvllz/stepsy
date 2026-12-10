@@ -214,6 +214,14 @@
     <string name="widget_pref_bg_opacity">Arka Plan Opaklığı</string>
     <string name="widget_pref_btn_save">Kaydet</string>
 
+    <string name="widget_pref_content_title">Görünür içerik</string>
+    <string name="widget_pref_content_steps">Adımlar</string>
+    <string name="widget_pref_content_distance">Mesafe</string>
+    <string name="widget_pref_content_percent">Yüzde</string>
+    <string name="widget_pref_ring_reached_color">Hedefe ulaşınca renk</string>
+
+    <string name="widget_pref_shuffle_preview">Önizlemeyi karıştır</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

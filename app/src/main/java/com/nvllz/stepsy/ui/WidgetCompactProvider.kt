@@ -50,6 +50,14 @@ class WidgetCompactProvider : AppWidgetProvider() {
 
             remoteViews.setTextViewText(R.id.widget_compact_steps, values.stepCountFormat.format(context, steps))
             remoteViews.setTextViewText(R.id.widget_compact_distance, distanceStr)
+            remoteViews.setViewVisibility(
+                R.id.widget_compact_steps,
+                if (values.showSteps) View.VISIBLE else View.GONE
+            )
+            remoteViews.setViewVisibility(
+                R.id.widget_compact_distance,
+                if (values.showDistance) View.VISIBLE else View.GONE
+            )
 
             val scaleFactor = values.textScale / 100f
             val resolvedContext = themedContext(context, values.themeMode.pref)

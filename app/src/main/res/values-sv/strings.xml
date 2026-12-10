@@ -214,6 +214,14 @@
     <string name="widget_pref_bg_opacity">Bakgrundsgenomskinlighet</string>
     <string name="widget_pref_btn_save">Spara</string>
 
+    <string name="widget_pref_content_title">Synligt innehåll</string>
+    <string name="widget_pref_content_steps">Steg</string>
+    <string name="widget_pref_content_distance">Distans</string>
+    <string name="widget_pref_content_percent">Procent</string>
+    <string name="widget_pref_ring_reached_color">Färg vid uppnått mål</string>
+
+    <string name="widget_pref_shuffle_preview">Blanda förhandsvisning</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

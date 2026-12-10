@@ -214,6 +214,14 @@
     <string name="widget_pref_bg_opacity">Hintergrunddeckkraft</string>
     <string name="widget_pref_btn_save">Speichern</string>
 
+    <string name="widget_pref_content_title">Sichtbarer Inhalt</string>
+    <string name="widget_pref_content_steps">Schritte</string>
+    <string name="widget_pref_content_distance">Entfernung</string>
+    <string name="widget_pref_content_percent">Prozentsatz</string>
+    <string name="widget_pref_ring_reached_color">Farbe bei Erreichen</string>
+
+    <string name="widget_pref_shuffle_preview">Vorschau mischen</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

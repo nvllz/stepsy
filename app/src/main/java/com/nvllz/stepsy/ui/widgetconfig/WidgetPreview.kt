@@ -39,7 +39,7 @@ import com.nvllz.stepsy.R
 import com.nvllz.stepsy.util.Util
 import kotlin.math.ceil
 
-private const val SAMPLE_STEPS = 12345
+internal const val SAMPLE_STEPS = 12345
 private const val SAMPLE_DISTANCE = 12.34f
 
 private val PREVIEW_FONT_FAMILY = FontFamily.Default
@@ -59,6 +59,7 @@ fun WidgetPreview(
     type: WidgetConfigType,
     values: WidgetConfigValues,
     inverseBackdrop: Boolean,
+    steps: Int = SAMPLE_STEPS,
     modifier: Modifier = Modifier,
     backdropPadding: Dp = 20.dp,
 ) {
@@ -95,7 +96,7 @@ fun WidgetPreview(
                 modifier = Modifier.fillMaxSize().clearAndSetSemantics {},
                 factory = { context -> FrameLayout(context) },
                 update = { host ->
-                    val remoteViews = type.previewRemoteViews(widgetHostContext, SAMPLE_STEPS, values)
+                    val remoteViews = type.previewRemoteViews(widgetHostContext, steps, values)
                     if (host.tag == null) {
                         host.tag = remoteViews
                         host.addView(remoteViews.apply(widgetHostContext, host))

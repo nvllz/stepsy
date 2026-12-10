@@ -220,6 +220,14 @@
     <string name="widget_pref_bg_opacity">Opacité de l\’arrière-plan</string>
     <string name="widget_pref_btn_save">Enregistrer</string>
 
+    <string name="widget_pref_content_title">Contenu visible</string>
+    <string name="widget_pref_content_steps">Pas</string>
+    <string name="widget_pref_content_distance">Distance</string>
+    <string name="widget_pref_content_percent">Pourcentage</string>
+    <string name="widget_pref_ring_reached_color">Couleur atteinte</string>
+
+    <string name="widget_pref_shuffle_preview">Mélanger l\'aperçu</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

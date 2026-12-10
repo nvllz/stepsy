@@ -220,6 +220,14 @@
     <string name="widget_pref_bg_opacity">אטימות רקע</string>
     <string name="widget_pref_btn_save">שמירה</string>
 
+    <string name="widget_pref_content_title">תוכן גלוי</string>
+    <string name="widget_pref_content_steps">צעדים</string>
+    <string name="widget_pref_content_distance">מרחק</string>
+    <string name="widget_pref_content_percent">אחוז</string>
+    <string name="widget_pref_ring_reached_color">צבע בהגעה ליעד</string>
+
+    <string name="widget_pref_shuffle_preview">ערבוב התצוגה המקדימה</string>
+
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>

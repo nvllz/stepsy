@@ -226,6 +226,14 @@
     <string name="widget_pref_bg_opacity">Прозрачность фона</string>
     <string name="widget_pref_btn_save">Сохранить</string>
 
+    <string name="widget_pref_content_title">Видимое содержимое</string>
+    <string name="widget_pref_content_steps">Шаги</string>
+    <string name="widget_pref_content_distance">Расстояние</string>
+    <string name="widget_pref_content_percent">Процент</string>
+    <string name="widget_pref_ring_reached_color">Цвет при достижении</string>
+
+    <string name="widget_pref_shuffle_preview">Перемешать предпросмотр</string>
+
     <!-- Units -->
     <string name="unit_ft">фт</string>
     <string name="unit_in">дюйм</string>
