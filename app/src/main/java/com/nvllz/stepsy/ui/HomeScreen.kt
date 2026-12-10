@@ -391,11 +391,31 @@ internal fun HomeScreen(
     }
     SideEffect { if (countLanded) swipeStepped = false }
 
+    fun enterDayMode() {
+        val t = Util.logicalToday()
+        val prev = t.minusDays(1)
+        if (prev < minOf(minDate, t)) return
+        selectedDate = prev
+        pickedDay = prev
+        swipeStepped = true
+    }
+
+    fun exitDayMode() {
+        selection = Selection.Range(StepRange.TODAY)
+        pickedDay = null
+        selectedDate = today
+        moveFilter(+1)
+    }
+
     fun stepDay(dir: Int) {
         val cur = pickedDay ?: return
         val t = Util.logicalToday()
         val lower = minOf(minDate, t)
         if (lower > t) return
+        if (cur == t && dir > 0) {
+            exitDayMode()
+            return
+        }
         val next = cur.plusDays(dir.toLong()).coerceIn(lower, t)
         if (next == cur) return
         pickedDay = next
@@ -418,6 +438,7 @@ internal fun HomeScreen(
     fun moveSelection(dir: Int) = when {
         pickedDay != null -> stepDay(dir)
         selection is Selection.Month -> stepMonth(dir)
+        dir < 0 && selection == Selection.Range(StepRange.TODAY) -> enterDayMode()
         else -> moveFilter(dir)
     }
 
@@ -425,7 +446,11 @@ internal fun HomeScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             TopBar(
                 onOpen = onOpen,
-                showToday = pickedDay != null || selection != Selection.Range(StepRange.TODAY),
+                showToday = when {
+                    pickedDay == today -> false
+                    pickedDay != null -> true
+                    else -> selection != Selection.Range(StepRange.TODAY)
+                },
                 onToday = ::jumpToToday,
                 newMilestones = newMilestones,
                 milestoneTarget = milestoneTarget,
@@ -445,7 +470,12 @@ internal fun HomeScreen(
                     .padding(horizontal = 16.dp)
             ) {
                 PillSelector(
-                    options = ranges, selected = if (pickedDay == null) selection else null,
+                    options = ranges,
+                    selected = when {
+                        pickedDay == null -> selection
+                        pickedDay == today -> Selection.Range(StepRange.TODAY)
+                        else -> null
+                    },
                     onLongClick = { showFilterPicker = true },
                     onSelect = { sel -> if (sel != null) selectFilter(sel) },
                     modifier = Modifier.onSizeChanged { filterRowHeight = it.height },
@@ -544,7 +574,11 @@ internal fun HomeScreen(
                         if (live && goal > 0) lapShown = (ringBase.toFloat() / goal).toInt().coerceAtLeast(0)
                         var headerShown by remember { mutableStateOf("") }
                         val day = pickedDay
-                        if (live) headerShown = if (day != null) dayHeader(day) else s.header
+                        if (live) headerShown = when {
+                            day == today -> ctx.getString(R.string.label_today)
+                            day != null -> dayHeader(day)
+                            else -> s.header
+                        }
 
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
