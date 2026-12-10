@@ -828,6 +828,7 @@ internal fun HomeScreen(
                                 !chartLine -> DayBarChart(
                                     points = pts,
                                     adjustments = d?.adjustments ?: emptyList(),
+                                    currentHour = d?.takeIf { it.date == today.toString() }?.let { it.endMinute / 60 },
                                     dayShiftMinutes = dayStartHour * Database.SLOT_MINUTES,
                                     resetKey = d?.date ?: viewSel,
                                     revealInstant = chartRevealed,

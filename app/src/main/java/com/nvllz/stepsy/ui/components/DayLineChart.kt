@@ -391,6 +391,7 @@ fun DayLineChart(
 fun DayBarChart(
     points: List<HourlyPoint>,
     adjustments: List<HourlyAdjustment>,
+    currentHour: Int? = null,
     dayShiftMinutes: Int = 0,
     resetKey: Any? = Unit,
     revealInstant: Boolean = false,
@@ -549,6 +550,13 @@ fun DayBarChart(
         }
 
         val selHour = selectedHour
+        currentHour?.takeIf { it in 0..23 }?.let { hour ->
+            drawRect(
+                onSurface.copy(alpha = 0.04f),
+                topLeft = Offset(slot * hour, top),
+                size = Size(slot, base - top),
+            )
+        }
         if (selHour != null) {
             drawRect(
                 onSurface.copy(alpha = 0.07f),
