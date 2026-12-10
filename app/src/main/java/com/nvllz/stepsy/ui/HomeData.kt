@@ -351,7 +351,7 @@ private fun buildHourlyDay(
     if (points.isEmpty() || points.last().minute < clampedEnd) {
         points.add(HourlyPoint(clampedEnd, finalValue))
     } else if (isToday && points.last().value != finalValue) {
-        points[points.lastIndex] = HourlyPoint(clampedEnd, finalValue)
+        points.add(HourlyPoint(clampedEnd + 1, finalValue))
     }
     return HourlyDay(
         date = date,
