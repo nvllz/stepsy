@@ -61,6 +61,7 @@
         <item>English</item>
         <item>Español</item>
         <item>Français</item>
+        <item>Bahasa Indonesia</item>
         <item>Italiano</item>
         <item>Nederlands</item>
         <item>Polski</item>
@@ -79,6 +80,7 @@
 	<item>en</item>
 	<item>es</item>
 	<item>fr</item>
+   <item>in</item>
 	<item>it</item>
 	<item>nl</item>
 	<item>pl</item>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Theme -->
+    <string-array name="theme_entries">
+        <item>@string/preference_system</item>
+        <item>@string/theme_light</item>
+        <item>@string/theme_dark</item>
+    </string-array>
+
+    <!-- Weekdays -->
+    <string-array name="weekdays">
+        <item>Minggu</item>
+        <item>Senin</item>
+        <item>Sabtu</item>
+    </string-array>
+
+    <!-- Unit System -->
+    <string-array name="unit_system_entries">
+        <item>Metrik (km)</item>
+        <item>Imperial (miles)</item>
+    </string-array>
+
+    <!-- Backup Frequency -->
+    <string-array name="backup_frequency_entries">
+        <item>Dinonaktifkan</item>
+        <item>Setiap Hari</item>
+        <item>Setiap 2 Hari</item>
+        <item>Setiap 3 Hari</item>
+        <item>Setiap Minggu</item>
+        <item>Setiap 2 Minggu</item>
+        <item>Setiap Bulan</item>
+    </string-array>
+</resources>
