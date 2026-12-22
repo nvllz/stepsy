@@ -1,0 +1,421 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- App Metadata -->
+    <string name="app_name" translatable="false">Stepsy</string>
+
+    <!-- Untranslatable format templates -->
+    <string name="distance_today" translatable="false">%1$.2f %2$s</string>
+    <string name="week_display_range" translatable="false">%1$s – %2$s</string>
+
+    <!-- Shared step-count wording (plurals) -->
+    <plurals name="steps_word">
+        <item quantity="one">langkah</item>
+        <item quantity="other">langkah</item>
+    </plurals>
+    <plurals name="steps_formatted">
+        <item quantity="one">%1$s langkah</item>
+        <item quantity="other">%1$s langkah</item>
+    </plurals>
+    <plurals name="days_word_only">
+        <item quantity="one">hari</item>
+        <item quantity="other">hari</item>
+    </plurals>
+    <plurals name="days_with_count">
+        <item quantity="one">%d hari</item>
+        <item quantity="other">%d hari</item>
+    </plurals>
+
+    <!-- Screen: Home -->
+    <string name="header_week">Minggu ini</string>
+    <string name="header_month">Bulan ini</string>
+    <string name="header_7d">7 hari terakhir</string>
+    <string name="header_30d">30 hari terakhir</string>
+    <string name="header_year">Tahun %1$d</string>
+    <string name="header_all_time">Keseluruhan</string>
+    <string name="label_today">Hari ini</string>
+    <string name="label_week">Minggu</string>
+    <string name="label_month">Bulan</string>
+    <string name="label_7d">7 hari</string>
+    <string name="label_30d">30 hari</string>
+    <string name="label_90d">90 hari</string>
+    <string name="label_all_time">Semua</string>
+    <string name="week_display_format">Minggu ke-%1$d</string>
+    <string name="filters_title">Filter yang ditampilkan</string>
+    <string name="filters_years">Total per tahun</string>
+    <string name="home_show_filter_bar">Tampilkan bilah filter</string>
+    <string name="calories">%1$s kkal</string>
+    <string name="avg_per_day_pill">%1$s / hari</string>
+    <plurals name="goal_reached_times">
+        <item quantity="one">Target tercapai %d kali</item>
+        <item quantity="other">Target tercapai %d kali</item>
+    </plurals>
+    <string name="goal_streak_line">Target: %1$s · %2$s %3$s beruntun</string>
+    <plurals name="streak_segment_description">
+        <item quantity="one">Rentetan target %1$d hari</item>
+        <item quantity="other">Rentetan target %1$d hari</item>
+    </plurals>
+    <string name="edit_step_count">Ubah Jumlah Langkah</string>
+    <string name="edit_step_count_for_date">%1$s: %2$s</string>
+    <string name="confirm_decrease_title">Kurangi Jumlah Langkah</string>
+    <string name="confirm_decrease_message">Nilai ini lebih rendah dari jumlah langkah saat ini. Lanjutkan?</string>
+    <string name="invalid_step_count">Masukkan angka yang valid</string>
+    <string name="steps_updated">Jumlah langkah diperbarui</string>
+    <string name="hourly_average_title">Rata-rata per jam</string>
+    <string name="hourly_average_message">Rata-rata mencakup %1$d dari %2$d hari dalam rentang ini. Suatu hari dilewati jika sebagian besar langkahnya tidak memiliki catatan waktu. Ini bisa terjadi jika pelacakan per jam dinonaktifkan atau total harian diubah.</string>
+    <string name="hourly_no_data_day">Tidak ada data per jam untuk hari ini</string>
+    <string name="hourly_average_days" translatable="false">(%1$d of %2$s)</string>
+    <string name="hourly_average_empty">Data per jam tidak cukup untuk membuat grafik rata-rata pada rentang ini</string>
+    <string name="hourly_average_empty_message">Tidak ada data per jam untuk %1$s mana pun dalam rentang ini.</string>
+    <string name="hourly_no_data_before">Tidak ada data per jam sebelum %1$s</string>
+    <string name="hourly_untimed_steps">%1$s langkah tanpa waktu</string>
+    <string name="hourly_view_chart">Grafik</string>
+    <string name="hourly_view_bars">Batang</string>
+    <string name="hourly_today_short">%1$s hari ini</string>
+    <string name="hourly_hour_adjusted">disesuaikan %1$s</string>
+
+    <string name="daily_average_title">Rata-rata harian</string>
+    <string name="chart_view_hourly">Per jam</string>
+    <string name="chart_view_daily">Harian</string>
+
+    <!-- Screen: Achievements -->
+    <string name="achievements_title">Pencapaian</string>
+    <string name="milestone_achievements">Tonggak</string>
+    <string name="milestone_next">Lencana berikutnya</string>
+    <string name="milestone_to_go">%1$s lagi</string>
+    <string name="milestone_progress">%1$d / %2$d</string>
+    <string name="milestone_label_distance">Jarak</string>
+    <string name="milestone_label_date">Diraih</string>
+    <string name="milestone_label_took">Waktu tempuh</string>
+    <string name="milestone_notifications_toggle">Aktifkan/nonaktifkan notifikasi tonggak</string>
+    <string name="milestone_notifications_enabled">Notifikasi tonggak diaktifkan</string>
+    <string name="milestone_notifications_disabled">Notifikasi tonggak dinonaktifkan</string>
+    <string name="milestone_notifications_tooltip">Notifikasi tonggak</string>
+    <string name="no_milestones_reached">Belum ada tonggak yang dicapai. Teruslah berjalan!</string>
+    <string name="personal_records">Rekor</string>
+    <string name="most_walked_month">Bulan paling aktif</string>
+    <string name="streak_record">Rentetan %1$s+ langkah terpanjang</string>
+    <string name="top_3_days">3 hari terbaik</string>
+    <string name="best_week">Minggu terbaik</string>
+    <string name="records_goal_reached">Target tercapai</string>
+    <string name="records_percent_of_days">%1$d%% dari semua hari</string>
+    <string name="since_date">Sejak %1$s</string>
+    <string name="loading_data">Memuat data…\n</string>
+    <string name="no_data_available">Tidak ada data\n</string>
+    <string name="error_loading_data">Gagal memuat data\n</string>
+
+    <!-- Screen: Daily Goals -->
+    <string name="daily_goals">Target Harian</string>
+    <string name="section_notifications">Notifikasi</string>
+    <string name="section_goal_alerts">Pemberitahuan target</string>
+    <string name="daily_goal_notification">Beri tahu saat tercapai</string>
+    <string name="daily_goal_target">Target langkah harian</string>
+    <string name="daily_goal_hint">Masukkan target langkah harian Anda</string>
+    <string name="daily_goal_none">Tanpa target</string>
+    <string name="goal_preset_off">Mati</string>
+    <string name="goal_preset_custom">Kustom</string>
+    <string name="encouraging_notifications">Notifikasi penyemangat</string>
+    <string name="encouraging_notifications_summary">Hingga dua pengingat sehari saat Anda makin dekat dengan target</string>
+    <string name="encouraging_sample">Kirim contoh</string>
+    <string name="reminders_one">Satu pengingat</string>
+    <string name="reminders_two">Dua pengingat</string>
+    <string name="reminder_single_summary">Pengingat pada %1$s dari target harian</string>
+    <string name="reminder_double_summary">Pengingat pada %1$s dan %2$s dari target harian</string>
+    <string name="live_notification_title">Notifikasi langsung (tidak stabil)</string>
+    <string name="live_steps_only">Jumlah langkah saja</string>
+    <string name="live_steps_progress">Jumlah langkah + progres target</string>
+    <string name="live_notification_off">Mati</string>
+    <string name="live_walk_description">Jumlah langkah di bilah status saat Anda berjalan</string>
+    <string name="step_notification_title">Notifikasi langkah</string>
+    <string name="notification_settings_row">Suara dan peringatan</string>
+    <string name="notification_settings_summary">Pilih jenis notifikasi</string>
+    <string name="channel_blocked">Diblokir di setelan sistem</string>
+
+    <!-- Screen: Settings -->
+    <string name="settings">Setelan</string>
+    <string name="header_personal_data">Data pribadi</string>
+    <string name="header_general">Umum</string>
+    <string name="header_appearance">Tampilan</string>
+    <string name="header_data">Data aplikasi</string>
+    <string name="header_data_backup">Cadangan</string>
+    <string name="pref_height">Tinggi badan</string>
+    <string name="pref_step_length">Panjang langkah</string>
+    <string name="pref_weight">Berat badan</string>
+    <string name="pref_vehicle_filter_title">Penyaringan langkah akurat</string>
+    <string name="pref_vehicle_filter_summary">Gunakan Activity Recognition API offline untuk menyaring langkah yang terdeteksi di mobil, bus, atau saat bersepeda. Memerlukan Layanan Google Play.</string>
+    <string name="pref_vehicle_filter_summary_foss">Pengenalan langkah lebih akurat dengan Activity Recognition API. Hanya tersedia di versi lengkap. Dapatkan di Github (github.com/nvllz/stepsy)</string>
+    <string name="vehicle_filter_unavailable">Activity Recognition tidak tersedia di perangkat ini</string>
+    <string name="unit_system">Sistem satuan</string>
+    <string name="day_start_title">Hari dimulai pukul</string>
+    <string name="day_start_description">Pilih kapan hari Anda dimulai. Langkah sebelum waktu ini akan dihitung ke hari sebelumnya. Anda mungkin hanya perlu mengubahnya jika aktif menjelang tengah malam dan ingin Stepsy memulai hari lebih awal atau mengakhirinya lebih lambat. Mengganti waktu mulai hari tidak memengaruhi data langkah Anda, yang selalu dicatat pada tanggal tertentu.</string>
+    <string name="day_start_applies_toast">Waktu mulai hari yang baru berlaku mulai %1$s.</string>
+    <string name="day_start_applies_toast_tomorrow">Waktu mulai hari yang baru berlaku besok pukul %1$s.</string>
+    <string name="date_format">Format tanggal</string>
+    <string name="first_day_of_the_week">Hari pertama dalam seminggu</string>
+    <string name="app_language">Bahasa</string>
+    <string name="theme">Tema</string>
+    <string name="preference_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="hourly_breakdown_title">Rincian per jam</string>
+    <string name="hourly_breakdown_summary">Lihat sebaran langkah Anda sepanjang hari. Nonaktifkan untuk menyembunyikan grafik per jam.</string>
+    <string name="hourly_off_confirm_title">Matikan rincian per jam?</string>
+    <string name="hourly_off_confirm_message">Data langkah per jam tidak akan direkam lagi. Anda yakin?</string>
+    <string name="hourly_off_confirm_action">Matikan</string>
+    <string name="hourly_off_confirm_clear_data">Hapus data per jam yang tersimpan</string>
+
+    <!-- Screen: Backup -->
+    <string name="pref_backup_summary">Ekspor dan pulihkan data aplikasi</string>
+    <string name="backup_frequency">Frekuensi pencadangan otomatis</string>
+    <string name="backup_retention_count">Jumlah cadangan yang disimpan</string>
+    <string name="backup_location">Lokasi pencadangan otomatis</string>
+    <string name="backup_location_not_set">Belum diatur</string>
+    <string name="backup_location_required">Atur lokasi cadangan dulu untuk mengaktifkan pencadangan otomatis.</string>
+    <string name="manual_backup">Cadangkan semua data sekarang</string>
+    <string name="manual_backup_successful">Pencadangan manual berhasil</string>
+    <string name="backup_all_summary">Simpan riwayat, data per jam, dan setelan ke file .json.</string>
+    <string name="section_legacy">Format lama</string>
+    <string name="legacy_export_title">Ekspor ke CSV</string>
+    <string name="legacy_export_summary">Hanya langkah (tanggal,langkah), tanpa data per jam. Untuk spreadsheet dan versi lama.</string>
+    <string name="import_unsupported">Cadangan ini dibuat dengan versi Stepsy yang lebih baru. Perbarui aplikasi lalu coba lagi.</string>
+    <string name="import_data_summary">Pulihkan dari cadangan Stepsy .json atau file .csv format lama.</string>
+    <string name="import_invalid_file">File ini tidak valid</string>
+    <string name="import_warning_title">Ganti data langkah</string>
+    <string name="import_warning_message">Semua data yang ada akan diganti dengan data yang diimpor. Lanjutkan?</string>
+    <string name="import_warning_full">Semua data, setelan, dan data per jam Anda akan diganti dengan data cadangan.</string>
+    <string name="import_warning_csv">Riwayat langkah akan diganti dengan isi file cadangan dan data per jam akan dihapus.</string>
+    <string name="section_import">Impor</string>
+    <string name="section_export">Ekspor</string>
+    <string name="backup_retention_all">Semua</string>
+    <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="cannot_open_file">Tidak dapat membuka file</string>
+    <string name="import_result">%1$d entri diimpor (%2$d gagal). %3$s</string>
+    <string name="today_steps_set">Langkah hari ini diatur menjadi %1$d.</string>
+
+    <!-- Screen: About -->
+    <string name="about_stepsy">Tentang</string>
+    <string name="about_version">Versi</string>
+    <string name="about_source_code">Kode sumber</string>
+    <string name="about_source_code_summary">github.com/nvllz/stepsy</string>
+    <string name="about_report_bug">Laporkan bug</string>
+    <string name="about_author">Pembuat</string>
+    <string name="about_original_creator">Ide asli</string>
+    <string name="about_original_creator_summary">MotionMate oleh 0xf4b1</string>
+    <string name="about_license">Lisensi</string>
+    <string name="about_license_summary">GNU GPL v3.0</string>
+
+    <!-- Widgets -->
+    <string name="widget_pref_invert_bg">Balik warna latar belakang</string>
+    <string name="widget_pref_dynamic_colors">Warna Dinamis</string>
+    <string name="widget_pref_step_count_format">Format jumlah langkah</string>
+    <string name="widget_step_count_format_plain">Polos</string>
+    <string name="widget_step_count_format_delimited">Berpemisah</string>
+    <string name="widget_step_count_format_short">Disingkat</string>
+    <string name="widget_pref_text_scale">Skala Konten</string>
+    <string name="widget_pref_bg_opacity">Opasitas Latar Belakang</string>
+    <string name="widget_pref_btn_save">Simpan</string>
+    <string name="widget_pref_content_title">Konten yang ditampilkan</string>
+    <string name="widget_pref_content_steps">Langkah</string>
+    <string name="widget_pref_content_distance">Jarak</string>
+    <string name="widget_pref_content_percent">Persentase</string>
+    <string name="widget_pref_ring_reached_color">Warna saat tercapai</string>
+    <string name="widget_pref_shuffle_preview">Acak pratinjau</string>
+
+    <!-- Units -->
+    <string name="unit_ft">ft</string>
+    <string name="unit_in">in</string>
+    <string name="unit_lbs">lbs</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_kg">kg</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mi</string>
+
+    <!-- Notifications: live step notification and service -->
+    <string name="no_sensor">Perangkat Anda tidak memiliki sensor penghitung langkah</string>
+    <string name="notification_category_counting_paused">Penghitungan dijeda</string>
+    <string name="notification_category_steps_day">Progres langkah</string>
+    <string name="notification_category_live_update">Jumlah langkah langsung</string>
+    <string name="notification_description_paused">Beri tahu saat penghitungan langkah dijeda</string>
+    <string name="notification_description_steps_day">Jumlah langkah hari ini</string>
+    <string name="notification_description_live_update">Jumlah langkah ditampilkan di bilah status saat Anda berjalan</string>
+    <string name="notification_step_counting_paused">Penghitungan langkah sedang dijeda</string>
+    <string name="notification_step_count_raw">%1$s · %2$.2f %3$s</string>
+    <string name="notification_step_goal_progress_title">%1$s / %2$s %3$s · %4$d%%</string>
+    <string name="notification_step_goal_progress">%1$.2f %2$s · %3$s kkal</string>
+    <string name="notification_step_goal_completed">Target langkah tercapai!</string>
+    <string name="step_counting_paused">Penghitungan langkah dijeda</string>
+    <string name="step_counting_resumed">Penghitungan langkah dilanjutkan</string>
+    <string name="action_pause">Jeda</string>
+    <string name="action_resume">Lanjutkan</string>
+
+    <!-- Notifications: goal and milestone alerts -->
+    <string name="channel_goal_desc">Pemberitahuan saat Anda mencapai target langkah harian</string>
+    <string name="channel_reminders_name">Pengingat penyemangat</string>
+    <string name="channel_reminders_desc">Dapatkan pengingat saat Anda mendekati target</string>
+    <string name="goal_achieved_title">🎉 Target Anda Tercapai!</string>
+    <string name="goal_achieved_message">Anda mencapai target %1$s langkah!</string>
+    <string name="encouraging_title">Terus semangat!</string>
+    <string name="encouraging_early_1">Awal yang bagus: %1$s dari target tercapai. %2$s lagi.</string>
+    <string name="encouraging_early_2">Anda terus bergerak! %1$s selesai, tersisa %2$s.</string>
+    <string name="encouraging_late_1">Hampir sampai! %1$s tercapai, tinggal %2$s lagi.</string>
+    <string name="encouraging_late_2">Dorongan terakhir: %1$s selesai, tersisa %2$s.</string>
+    <string name="milestone_notification_title">%s tercapai!</string>
+    <string name="milestone_notification_text">Total sudah %s langkah!\nTeruskan.</string>
+    <string name="notification_description_milestone">Dapatkan notifikasi saat mencapai tonggak langkah</string>
+    <string name="milestone_short_millions">%1$d jt</string>
+    <string name="milestone_short_millions_decimal">%.1f jt</string>
+    <string name="milestone_short_thousands">%1$d rb</string>
+    <string name="mute_notifications_action">Bisukan</string>
+
+    <!-- Pause step counting -->
+    <string name="pause_step_counting">Jeda penghitungan langkah</string>
+    <string name="pause_30_minutes">30 menit</string>
+    <string name="pause_1_hour">1 jam</string>
+    <string name="pause_2_hours">2 jam</string>
+    <string name="pause_custom_time">Waktu kustom</string>
+    <string name="pause_indefinitely">Sampai saya lanjutkan</string>
+    <string name="resume_at_time">Lanjutkan pada waktu tertentu</string>
+    <string name="step_counting_paused_until">Penghitungan langkah dijeda sampai %s</string>
+    <string name="step_counting_resumed_auto">Penghitungan langkah dilanjutkan otomatis</string>
+
+    <!-- Announcement / star prompt bottom sheet -->
+    <string name="announcement_dismiss">Mengerti</string>
+    <string name="translate">Terjemahkan</string>
+    <string name="star_title">Suka aplikasi ini?</string>
+    <string name="star_body">Stepsy bersifat sumber terbuka! Jika bermanfaat, beri bintang untuk proyek ini di Github. Itu membantu orang lain menemukan Stepsy dan memotivasi saya untuk terus mengembangkannya.</string>
+    <string name="star_button">Beri bintang di Github</string>
+    <string name="star_dismiss">Tidak, terima kasih</string>
+
+    <!-- Onboarding: essentials -->
+    <string name="onboarding_skip_setup">Lewati penyiapan</string>
+    <string name="onboarding_get_started">Mulai</string>
+    <string name="onboarding_continue">Lanjutkan</string>
+    <string name="onboarding_done">Selesai</string>
+    <string name="onboarding_allow">Izinkan</string>
+    <string name="onboarding_not_now">Lain kali</string>
+    <string name="onboarding_ask_again">Minta lagi</string>
+    <string name="onboarding_open_settings">Buka setelan</string>
+    <string name="onboarding_status_on">Aktif</string>
+    <string name="onboarding_status_off">Nonaktif</string>
+
+    <!-- Onboarding: 1. welcome -->
+    <string name="onboarding_no_sensor">Ponsel ini tidak mendeteksi adanya sensor langkah, sehingga Stepsy tidak bisa menghitung di sini.</string>
+    <string name="onboarding_restore_title">Impor data langkah</string>
+    <string name="onboarding_restore_summary">Pulihkan file cadangan \n[Stepsy, Path, Paseo]</string>
+    <string name="onboarding_restore_busy">Memulihkan...</string>
+    <string name="onboarding_restore_done_title">Cadangan dipulihkan</string>
+    <plurals name="onboarding_restore_result">
+        <item quantity="one">%d hari riwayat telah kembali</item>
+        <item quantity="other">%d hari riwayat telah kembali</item>
+    </plurals>
+
+    <!-- Onboarding: 2. activity recognition -->
+    <string name="onboarding_steps_label">Aktivitas Fisik</string>
+    <string name="onboarding_steps_title">Izinkan Stepsy mendeteksi langkah Anda</string>
+    <string name="onboarding_steps_body">Izin ini diperlukan untuk menggunakan sensor pendeteksi langkah di ponsel Anda.</string>
+    <string name="onboarding_steps_idle">Belum diizinkan</string>
+    <string name="onboarding_steps_on">Diizinkan</string>
+    <string name="onboarding_steps_denied">Tidak diizinkan</string>
+    <string name="onboarding_steps_blocked">Diblokir oleh Android</string>
+    <string name="onboarding_steps_note_on">Coba berjalan beberapa langkah dan lihat angkanya bertambah.</string>
+    <string name="onboarding_steps_note_denied">Stepsy tidak bisa menghitung sampai izin ini diaktifkan.</string>
+    <string name="onboarding_steps_note_blocked">Android tidak akan menampilkan permintaan itu lagi. Anda harus memberikan izin secara manual di setelan aplikasi.</string>
+
+    <!-- Onboarding: 3. battery -->
+    <string name="onboarding_pocket_label">Baterai</string>
+    <string name="onboarding_pocket_title">Hitungan andal di saku Anda</string>
+    <string name="onboarding_pocket_body">Android mungkin menghentikan Stepsy memantau sensor di latar belakang demi menghemat baterai. Agar hitungan langkah tetap utuh, matikan pengoptimalan baterai untuk aplikasi ini. Aplikasi memakai sensor berdaya rendah dan mengolah data secara efisien saat Anda berjalan. Pemakaian baterai seharusnya minimal.</string>
+    <string name="onboarding_pocket_row">Pengoptimalan baterai</string>
+    <string name="onboarding_pocket_on">Diizinkan bekerja di latar belakang</string>
+    <string name="onboarding_pocket_off">Tidak diizinkan bekerja di latar belakang</string>
+    <string name="onboarding_pocket_note_on">Selesai! Stepsy tetap menghitung saat ponsel tidur. Sebagian ponsel menambahkan aturan baterai sendiri; jika hitungan masih macet, pastikan Stepsy diizinkan berjalan di latar belakang pada perangkat Anda.</string>
+    <string name="onboarding_pocket_note_tried">Anda bisa mengubahnya nanti di setelan.</string>
+    <string name="onboarding_pocket_note_manual">Ponsel ini tidak memiliki permintaan sekali ketuk. Cari Stepsy di daftar berikut lalu pilih "Tidak dibatasi" atau "Jangan optimalkan".</string>
+    <string name="onboarding_pocket_note_none">Ponsel ini tidak membuka layar setelan baterai. Cek di Setelan > Aplikasi > Stepsy > Baterai.</string>
+
+    <!-- Onboarding: 4. height and weight -->
+    <string name="onboarding_body_label">Tentang Anda</string>
+    <string name="onboarding_body_title">Data pribadi untuk perkiraan</string>
+    <string name="onboarding_body_body">Tinggi badan menentukan panjang langkah, dan berat badan menentukan perkiraan kalori terbakar. Keduanya hanya disimpan di ponsel ini.</string>
+    <string name="onboarding_body_note">Anda bisa mengubah preferensi ini nanti di setelan.</string>
+
+    <!-- Onboarding: 5. daily goal and reminders -->
+    <string name="onboarding_goal_label">Target harian</string>
+    <string name="onboarding_goal_title">Memilih target harian</string>
+    <string name="onboarding_goal_body">Penuhi bilah progres di layar utama setiap hari! Anda bisa memilih preset, menentukan sendiri, atau mematikannya. Ubah kapan saja sesuka Anda, setelan ini tidak memengaruhi data langkah.</string>
+    <string name="onboarding_goal_preview">~%1$s %2$s dan %3$d kkal / hari</string>
+    <string name="onboarding_reminders_summary">Progres opsional di notifikasi langsung, pengingat penyemangat saat mendekati target langkah, dan lainnya. Disarankan.</string>
+    <string name="onboarding_reminders_on">Diizinkan</string>
+    <string name="onboarding_reminders_blocked">Diblokir oleh Android. Ketuk untuk membuka setelan notifikasi</string>
+
+    <!-- Onboarding: Settings section + HomeScreen strip (permissions non granted) -->
+    <string name="onboarding_card_dismiss">Tutup</string>
+    <string name="onboarding_card_activity_title">Berikan akses aktivitas</string>
+    <string name="onboarding_card_battery_title">Kestabilan di latar belakang</string>
+    <string name="onboarding_card_battery_summary">Stepsy dirancang ringan, tetapi sistem Anda mungkin menghalanginya menghitung langkah dengan andal. Izinkan aplikasi bekerja di latar belakang.</string>
+    <string name="onboarding_strip_title">Langkah tidak dihitung</string>
+    <string name="onboarding_strip_summary">Ketuk untuk mengizinkan deteksi langkah.</string>
+    <string name="onboarding_welcome_headline_b">Penghitung langkah yang ringan.</string>
+    <string name="onboarding_welcome_point_offline">Dirancang untuk offline</string>
+    <string name="onboarding_welcome_point_battery">Hemat baterai</string>
+    <string name="onboarding_welcome_point_backups">Atur pencadangan lokal otomatis</string>
+    <string name="onboarding_welcome_point_pressure">Berkembang tanpa tekanan</string>
+
+    <!-- Screen: Reports -->
+    <string name="reports_title">Laporan</string>
+    <string name="reports_year">Tahun</string>
+    <string name="reports_previous">Periode sebelumnya</string>
+    <string name="reports_next">Periode berikutnya</string>
+    <string name="reports_so_far">Sejauh ini</string>
+    <string name="reports_daily_steps">Langkah harian</string>
+    <string name="reports_by_week">Rata-rata per minggu</string>
+    <string name="reports_by_month">Rata-rata per bulan</string>
+    <string name="reports_time_of_day">Waktu dalam sehari</string>
+    <string name="reports_milestones">Tonggak baru</string>
+    <string name="reports_days_logged">%1$d dari %2$d hari tercatat</string>
+    <string name="reports_of" translatable="false">%1$d of %2$d</string>
+    <string name="reports_empty_all">Belum ada yang bisa dilaporkan. Kembali lagi setelah berjalan satu atau dua hari.</string>
+    <string name="reports_empty_period">Tidak ada langkah tercatat pada periode ini</string>
+    <string name="reports_vs_same">Kurang lebih sama dengan %1$s</string>
+    <string name="reports_vs_same_pace">Kurang lebih sama dengan %1$s pada titik ini</string>
+    <string name="reports_vs_diff">%1$s dibanding %2$s</string>
+    <string name="reports_vs_diff_pace">%1$s dibanding %2$s pada titik ini</string>
+    <string name="reports_prev_week">minggu lalu</string>
+    <string name="reports_prev_month">bulan lalu</string>
+    <string name="reports_prev_year">tahun lalu</string>
+    <plurals name="reports_prev_custom">
+        <item quantity="one">hari sebelumnya</item>
+        <item quantity="other">%d hari sebelumnya</item>
+    </plurals>
+    <string name="reports_best_year">Tahun terbaik Anda sejauh ini</string>
+    <string name="reports_best_month_ever">Bulan terbaik Anda sejauh ini</string>
+    <string name="reports_best_month_year">Bulan terbaik Anda tahun ini</string>
+    <string name="reports_best_week_ever">Minggu terbaik Anda sejauh ini</string>
+    <string name="reports_best_week_year">Minggu terbaik Anda tahun ini</string>
+    <string name="reports_streak_record">Rekor baru rentetan target: %1$s</string>
+    <string name="reports_streak_record_ongoing">Rekor baru rentetan target: %1$s dan masih berlanjut</string>
+    <string name="reports_top_day">%1$s adalah hari terbaik ke-%2$d Anda</string>
+    <string name="reports_active_weekday">Hari Anda paling aktif adalah %1$s</string>
+    <string name="reports_goal_after_gap">Hari pertama mencapai target dalam %1$s</string>
+    <string name="reports_goal_first_ever">Hari pertama Anda mencapai target</string>
+    <string name="reports_goal_days_line">Target tercapai pada %1$d dari %2$d hari</string>
+    <string name="reports_stat_best_day">Hari terbaik</string>
+    <string name="reports_stat_goal_run">Rentetan target terpanjang</string>
+    <string name="reports_part_night">Malam</string>
+    <string name="reports_part_morning">Pagi</string>
+    <string name="reports_part_afternoon">Siang</string>
+    <string name="reports_part_evening">Sore</string>
+    <plurals name="reports_weeks_count">
+        <item quantity="one">%d minggu</item>
+        <item quantity="other">%d minggu</item>
+    </plurals>
+    <string name="reports_rhythm_night">Anda paling sering berjalan di malam hari</string>
+    <string name="reports_rhythm_morning">Anda paling sering berjalan di pagi hari</string>
+    <string name="reports_rhythm_afternoon">Anda paling sering berjalan di siang hari</string>
+    <string name="reports_rhythm_evening">Anda paling sering berjalan di sore hari</string>
+    <string name="reports_rhythm_balanced">Langkah Anda merata sepanjang hari</string>
+    <string name="reports_hourly_coverage">%1$d dari %2$d hari memiliki data per jam</string>
+    <string name="reports_rhythm_not_enough">Data per jam pada periode ini belum cukup untuk menunjukkan kapan Anda berjalan</string>
+    <string name="reports_custom_pick">Pilih rentang</string>
+    <string name="reports_custom_max">Rentang maksimal %1$d hari</string>
+</resources>
