@@ -164,28 +164,6 @@
     <string name="hourly_off_confirm_action">Matikan</string>
     <string name="hourly_off_confirm_clear_data">Hapus data per jam yang tersimpan</string>
 
-    <!-- Debug only: mock data generator and debug tools -->
-    <string name="mock_data_title" translatable="false">Generate mock data</string>
-    <string name="mock_data_message" translatable="false">Replace existing step data with random-looking history (daily totals, and optionally hourly data). This can\'t be undone.</string>
-    <string name="mock_data_6_mo" translatable="false">6 months</string>
-    <string name="mock_data_1_y" translatable="false">1 year</string>
-    <string name="mock_data_3_y" translatable="false">3 years</string>
-    <string name="mock_data_with_hourly" translatable="false">With hourly data</string>
-    <string name="mock_data_without_hourly" translatable="false">No hourly data</string>
-    <string name="mock_data_effort_beginner" translatable="false">Beginner</string>
-    <string name="mock_data_effort_average" translatable="false">Average</string>
-    <string name="mock_data_effort_heavy" translatable="false">Heavy walker</string>
-    <string name="mock_data_focus_balanced" translatable="false">Balanced</string>
-    <string name="mock_data_focus_night" translatable="false">Night</string>
-    <string name="mock_data_focus_morning" translatable="false">Morning</string>
-    <string name="mock_data_focus_afternoon" translatable="false">Afternoon</string>
-    <string name="mock_data_focus_evening" translatable="false">Evening</string>
-    <string name="mock_data_generate" translatable="false">Generate</string>
-    <string name="debug_section" translatable="false">Debug</string>
-    <string name="clear_data_title" translatable="false">Clear data</string>
-    <string name="clear_chip_steps" translatable="false">All step data</string>
-    <string name="clear_chip_hourly" translatable="false">Hourly step data</string>
-
     <!-- Screen: Backup -->
     <string name="pref_backup_summary">Ekspor dan pulihkan data aplikasi</string>
     <string name="backup_frequency">Frekuensi pencadangan otomatis</string>
