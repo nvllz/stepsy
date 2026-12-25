@@ -82,7 +82,7 @@ internal class MainActivity : AppCompatActivity() {
         val units: Util.UnitSystem,
         val dateFormat: String,
         val height: Int,
-        val weight: Int,
+        val weight: Float,
         val stepLength: Float,
     )
 
