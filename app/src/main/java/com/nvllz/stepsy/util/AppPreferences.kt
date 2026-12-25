@@ -143,9 +143,9 @@ object AppPreferences {
         get() = runBlocking { heightFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEIGHT] = value.toString() } }
 
-    fun weightFlow(): Flow<Int> = dataStore.data.map { it[PreferenceKeys.WEIGHT]?.toIntOrNull() ?: 70 }
+    fun weightFlow(): Flow<Float> = dataStore.data.map { it[PreferenceKeys.WEIGHT]?.toFloatOrNull() ?: 70f }
 
-    var weight: Int
+    var weight: Float
         get() = runBlocking { weightFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.WEIGHT] = value.toString() } }
 

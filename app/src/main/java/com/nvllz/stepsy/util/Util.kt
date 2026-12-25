@@ -265,7 +265,7 @@ object Util {
         }
     }
 
-    internal fun caloriesFor(steps: Int, weightKg: Int): Int = (steps * weightKg * 0.0005).toInt()
+    internal fun caloriesFor(steps: Int, weightKg: Float): Int = (steps * weightKg * 0.0005).toInt()
 
     fun stepsToDistance(steps: Number): Float =
         distanceFor(steps.toInt(), AppPreferences.stepLength, AppPreferences.unitSystem)
