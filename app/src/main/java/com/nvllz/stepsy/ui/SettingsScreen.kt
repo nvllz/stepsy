@@ -723,8 +723,8 @@ private fun fmtNumber(value: Float): String {
     return fmt.format(value.toDouble())
 }
 
-private fun weightDialogInitial(kg: Int, imperial: Boolean): String =
-    if (imperial) (kg * Util.LB_PER_KG).roundToInt().toString() else kg.toString()
+private fun weightDialogInitial(kg: Float, imperial: Boolean): String =
+    (if (imperial) kg * Util.LB_PER_KG else kg).roundToInt().toString()
 
 private fun cmToTotalInches(cm: Int): Int = (cm / Util.CM_PER_INCH).roundToInt()
 
@@ -749,10 +749,10 @@ private fun stepLengthDisplay(cm: Float, imperial: Boolean, unit: String): Strin
         "${fmtNumber(cm)} $unit"
     }
 
-private fun weightDisplay(kg: Int, imperial: Boolean, unit: String): String = if (imperial) {
+private fun weightDisplay(kg: Float, imperial: Boolean, unit: String): String = if (imperial) {
     "${(kg * Util.LB_PER_KG).roundToInt()} $unit"
 } else {
-    "$kg $unit"
+    "${kg.roundToInt()} $unit"
 }
 
 @Composable
@@ -843,15 +843,15 @@ private enum class SettingsDialogState {
 
 internal fun bodyHeightText(cm: Int, imperial: Boolean, unit: String): String = heightDisplay(cm, imperial, unit)
 
-internal fun bodyWeightText(kg: Int, imperial: Boolean, unit: String): String = weightDisplay(kg, imperial, unit)
+internal fun bodyWeightText(kg: Float, imperial: Boolean, unit: String): String = weightDisplay(kg, imperial, unit)
 
 internal fun bodyStepLengthText(cm: Float, imperial: Boolean, unit: String): String =
     stepLengthDisplay(cm, imperial, unit)
 
-internal fun bodyWeightDialogInitial(kg: Int, imperial: Boolean): String = weightDialogInitial(kg, imperial)
+internal fun bodyWeightDialogInitial(kg: Float, imperial: Boolean): String = weightDialogInitial(kg, imperial)
 
-internal fun bodyWeightToKg(input: String, imperial: Boolean): Int =
-    if (imperial) (input.toInt() / Util.LB_PER_KG).roundToInt().coerceIn(1, 500) else input.toInt()
+internal fun bodyWeightToKg(input: String, imperial: Boolean): Float =
+    if (imperial) input.toInt() / Util.LB_PER_KG else input.toFloat()
 
 @Composable
 internal fun BodyHeightImperialDialog(initialCm: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
