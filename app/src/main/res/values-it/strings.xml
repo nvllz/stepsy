@@ -48,6 +48,15 @@
     <string name="filters_title">Filtri visibili</string>
     <string name="filters_years">Totali per anno</string>
     <string name="home_show_filter_bar">Mostra la barra dei filtri</string>
+    <!-- Hints -->
+    <string name="hint_title">Suggerimento</string>
+    <string name="hint_hero_swipe_message">Scorri a sinistra o a destra sul conteggio dei passi per confrontare rapidamente giorni o periodi passati</string>
+    <string name="hint_calendar_month_message">Tocca il nome del mese nel calendario per una rapida panoramica. Scorri per spostarti tra i mesi precedenti</string>
+    <string name="hint_step_count_message">Tocca il conteggio dei passi per modificare il totale di oggi o di un giorno passato: inserisci un nuovo numero per aggiungere i passi mancanti o togliere quelli in più</string>
+    <string name="hint_hide_all">Nascondi tutti i suggerimenti</string>
+    <string name="restore_hints_title">Ripristina suggerimenti</string>
+    <string name="restore_hints_summary">Mostra di nuovo i suggerimenti chiusi o nascosti</string>
+    <string name="restore_hints_confirm_message">Tutti i suggerimenti verranno mostrati di nuovo.</string>
     <string name="calories">%1$s kcal</string>
     <string name="avg_per_day_pill">%1$s / giorno</string>
     <plurals name="goal_reached_times">
@@ -116,6 +125,7 @@
     <string name="daily_goal_notification">Avvisa al raggiungimento</string>
     <string name="daily_goal_target">Obiettivo passi giornaliero</string>
     <string name="daily_goal_hint">Inserisci il tuo obiettivo di passi giornaliero</string>
+    <string name="daily_goal_help_message">L\'obiettivo giornaliero di Stepsy è un modo flessibile per seguire i tuoi traguardi personali. Scegli tu l\'obiettivo e personalizza le funzioni motivazionali come preferisci. Nessuno ti giudicherà per i tuoi \"giorni di pausa\".\n\nPuoi modificare l\'obiettivo in qualsiasi momento. Non influisce sui dati dei tuoi passi.</string>
     <string name="daily_goal_none">Nessun obiettivo</string>
     <string name="goal_preset_off">Disattivato</string>
     <string name="goal_preset_custom">Personalizzato</string>

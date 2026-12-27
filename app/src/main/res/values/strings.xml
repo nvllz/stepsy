@@ -44,6 +44,17 @@
     <string name="filters_title">Visible filters</string>
     <string name="filters_years">Year totals</string>
     <string name="home_show_filter_bar">Show filter bar</string>
+
+    <!-- Hints -->
+    <string name="hint_title">Hint</string>
+    <string name="hint_hero_swipe_message">Swipe left or right on your step count to quickly compare past days or date ranges</string>
+    <string name="hint_calendar_month_message">Tap the month name in the calendar for a quick overview. Swipe to move between past months</string>
+    <string name="hint_step_count_message">Tap your step count to edit today\'s or a past day\'s total: enter a new number to add missed steps or remove extra ones</string>
+    <string name="hint_hide_all">Hide all hints</string>
+    <string name="restore_hints_title">Restore hints</string>
+    <string name="restore_hints_summary">Show dismissed or hidden hints again</string>
+    <string name="restore_hints_confirm_message">All hints will be shown again.</string>
+
     <string name="calories">%1$s kcal</string>
     <string name="avg_per_day_pill">%1$s / day</string>
     <plurals name="goal_reached_times">
@@ -111,6 +122,7 @@
     <string name="daily_goal_notification">Notify when reached</string>
     <string name="daily_goal_target">Daily step goal</string>
     <string name="daily_goal_hint">Enter your daily step goal</string>
+    <string name="daily_goal_help_message">The Daily Goal in Stepsy is a flexible way to track your personal goals. You set the target and customize the motivational features however you like. You\'ll never be judged for your \"days off\".\n\nYou can change your goal anytime. It doesn\'t affect your step count data.</string>
     <string name="daily_goal_none">No goal</string>
     <string name="goal_preset_off">Off</string>
     <string name="goal_preset_custom">Custom</string>
@@ -185,6 +197,7 @@
     <string name="clear_data_title" translatable="false">Clear data</string>
     <string name="clear_chip_steps" translatable="false">All step data</string>
     <string name="clear_chip_hourly" translatable="false">Hourly step data</string>
+    <string name="clear_chip_hints" translatable="false">Reset hints</string>
 
     <!-- Screen: Backup -->
     <string name="pref_backup_summary">Export and restore app data</string>

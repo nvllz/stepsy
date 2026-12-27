@@ -52,6 +52,15 @@
     <string name="filters_title">Видимые фильтры</string>
     <string name="filters_years">Итоги по годам</string>
     <string name="home_show_filter_bar">Показывать панель фильтров</string>
+    <!-- Hints -->
+    <string name="hint_title">Подсказка</string>
+    <string name="hint_hero_swipe_message">Смахните влево или вправо по счётчику шагов, чтобы быстро сравнить прошлые дни или периоды</string>
+    <string name="hint_calendar_month_message">Нажмите на название месяца в календаре, чтобы увидеть краткий обзор. Прошлые месяцы можно листать свайпом</string>
+    <string name="hint_step_count_message">Нажмите на число шагов, чтобы изменить результат за сегодня или прошлый день: введите новое значение, чтобы добавить пропущенные шаги или убрать лишние</string>
+    <string name="hint_hide_all">Скрыть все подсказки</string>
+    <string name="restore_hints_title">Вернуть подсказки</string>
+    <string name="restore_hints_summary">Снова показывать закрытые и скрытые подсказки</string>
+    <string name="restore_hints_confirm_message">Все подсказки снова будут показываться.</string>
     <string name="calories">%1$s ккал</string>
     <string name="avg_per_day_pill">%1$s / день</string>
     <plurals name="goal_reached_times">
@@ -122,6 +131,7 @@
     <string name="daily_goal_notification">Оповещать при достижении</string>
     <string name="daily_goal_target">Цель по шагам в день</string>
     <string name="daily_goal_hint">Введите вашу дневную цель шагов</string>
+    <string name="daily_goal_help_message">Дневная цель в Stepsy — это гибкий способ следить за личными достижениями. Вы сами задаёте цель и настраиваете мотивирующие функции по своему вкусу. Никто не осудит вас за \"выходные\".\n\nЦель можно изменить в любой момент. Это не влияет на данные о ваших шагах.</string>
     <string name="daily_goal_none">Без цели</string>
     <string name="goal_preset_off">Выкл.</string>
     <string name="goal_preset_custom">Своя</string>

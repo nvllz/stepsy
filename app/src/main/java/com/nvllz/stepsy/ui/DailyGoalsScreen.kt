@@ -23,11 +23,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
@@ -51,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.service.MotionService
 import com.nvllz.stepsy.ui.components.ChoiceDialog
+import com.nvllz.stepsy.ui.components.CircleIconButton
 import com.nvllz.stepsy.ui.components.CountText
 import com.nvllz.stepsy.ui.components.Panel
 import com.nvllz.stepsy.ui.components.PillSelector
@@ -131,6 +135,7 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
     var editingGoal by rememberSaveable { mutableStateOf(false) }
     var choosingProgress by rememberSaveable { mutableStateOf(false) }
     var soundAlerts by rememberSaveable { mutableStateOf(false) }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
     val percentFormat = remember { NumberFormat.getPercentInstance() }
 
     val initial = remember {
@@ -178,7 +183,19 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(StepsyTheme.colors.background).statusBarsPadding()) {
-        ScreenHeader(stringResource(R.string.daily_goals), onBack)
+        ScreenHeader(
+            title = stringResource(R.string.daily_goals),
+            onBack = onBack,
+            action = {
+                CircleIconButton(onClick = { showHelp = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_help),
+                        stringResource(R.string.daily_goals),
+                        Modifier.size(24.dp),
+                    )
+                }
+            },
+        )
 
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -421,6 +438,8 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
         }
     }
 
+    if (showHelp) DailyGoalHelpDialog(onDismiss = { showHelp = false })
+
     if (editingGoal) {
         GoalDialog(
             initial = goal,
@@ -481,6 +500,19 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
             },
             onDismiss = { choosingProgress = false },
         )
+    }
+}
+
+@Composable
+fun DailyGoalHelpDialog(onDismiss: () -> Unit) {
+    StepsyDialog(
+        title = stringResource(R.string.daily_goals),
+        onDismiss = onDismiss,
+        confirmText = stringResource(android.R.string.ok),
+        onConfirm = onDismiss,
+        dismissText = null,
+    ) {
+        Text(stringResource(R.string.daily_goal_help_message))
     }
 }
 

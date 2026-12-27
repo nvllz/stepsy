@@ -55,6 +55,7 @@ import com.nvllz.stepsy.service.MotionService
 import com.nvllz.stepsy.service.isPlayServicesAvailable
 import com.nvllz.stepsy.ui.components.ChoiceDialog
 import com.nvllz.stepsy.ui.components.LocalToast
+import com.nvllz.stepsy.ui.components.MessageDialog
 import com.nvllz.stepsy.ui.components.NumberFieldDialog
 import com.nvllz.stepsy.ui.components.PillSelector
 import com.nvllz.stepsy.ui.components.ScreenHeader
@@ -342,6 +343,15 @@ fun SettingsScreen(onBack: () -> Unit) {
                     icon = R.drawable.ic_backup,
                     onClick = { ctx.startActivity(Intent(ctx, BackupActivity::class.java)) },
                 )
+
+                SettingDivider()
+
+                SettingRow(
+                    title = stringResource(R.string.restore_hints_title),
+                    summary = stringResource(R.string.restore_hints_summary),
+                    icon = R.drawable.ic_bulb,
+                    onClick = { activeDialog = SettingsDialogState.RestoreHints },
+                )
             }
 
             if (BuildConfig.DEBUG) {
@@ -555,6 +565,21 @@ fun SettingsScreen(onBack: () -> Unit) {
             onDismiss = { activeDialog = null },
         )
 
+        SettingsDialogState.RestoreHints -> MessageDialog(
+            title = stringResource(R.string.restore_hints_title),
+            message = stringResource(R.string.restore_hints_confirm_message),
+            onConfirm = {
+                activeDialog = null
+                scope.launch {
+                    AppPreferences.dataStore.edit { prefs ->
+                        prefs.remove(AppPreferences.PreferenceKeys.HINTS_SEEN)
+                        prefs.remove(AppPreferences.PreferenceKeys.HINTS_DISABLED)
+                    }
+                }
+            },
+            onDismiss = { activeDialog = null },
+        )
+
         SettingsDialogState.HourlyOff -> {
             var clearHourlyData by remember { mutableStateOf(false) }
             StepsyDialog(
@@ -654,12 +679,13 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         SettingsDialogState.ClearData -> ClearDataDialog(
             onDismiss = { activeDialog = null },
-            onApply = { steps, settings, hourly ->
+            onApply = { steps, settings, hourly, hints ->
                 activeDialog = null
                 scope.launch {
                     withContext(Dispatchers.IO) {
                         if (steps) DebugTools.clearAllSteps(ctx)
                         if (settings) DebugTools.clearSettings(ctx)
+                        if (hints) DebugTools.clearHints()
                     }
                     if (hourly) pushHourlyService(true)
                 }
@@ -680,16 +706,17 @@ private fun <T> prefsState(flow: () -> Flow<T>, initial: () -> T): State<T> {
 @Composable
 private fun ClearDataDialog(
     onDismiss: () -> Unit,
-    onApply: (steps: Boolean, settings: Boolean, hourly: Boolean) -> Unit,
+    onApply: (steps: Boolean, settings: Boolean, hourly: Boolean, hints: Boolean) -> Unit,
 ) {
     var steps by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var hourly by remember { mutableStateOf(false) }
+    var hints by remember { mutableStateOf(false) }
     StepsyDialog(
         title = stringResource(R.string.clear_data_title),
         onDismiss = onDismiss,
         confirmText = stringResource(android.R.string.ok),
-        onConfirm = { onApply(steps, settings, hourly) },
+        onConfirm = { onApply(steps, settings, hourly, hints) },
     ) {
         FlowRow(
             modifier = Modifier.padding(vertical = 8.dp),
@@ -699,6 +726,7 @@ private fun ClearDataDialog(
             FilterChipLabel(stringResource(R.string.clear_chip_steps), on = steps) { steps = !steps }
             FilterChipLabel(stringResource(R.string.settings), on = settings) { settings = !settings }
             FilterChipLabel(stringResource(R.string.clear_chip_hourly), on = hourly) { hourly = !hourly }
+            FilterChipLabel(stringResource(R.string.clear_chip_hints), on = hints) { hints = !hints }
         }
     }
 }
@@ -838,7 +866,7 @@ private fun NumberField(
 private enum class SettingsDialogState {
     HeightMetric, HeightImperial, StepLength, Weight,
     UnitSystem, DayStartHour, DateFormat, FirstDayOfWeek, Language,
-    HourlyOff, MockData, ClearData,
+    HourlyOff, RestoreHints, MockData, ClearData,
 }
 
 internal fun bodyHeightText(cm: Int, imperial: Boolean, unit: String): String = heightDisplay(cm, imperial, unit)

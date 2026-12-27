@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -67,6 +69,7 @@ fun MonthCalendar(
     onMonthClick: (year: Int, month: Int) -> Unit = { _, _ -> },
     outline: Boolean = true,
     showHeader: Boolean = true,
+    onTitlePositioned: (LayoutCoordinates) -> Unit = {},
 ) {
     val first = YearMonth.from(minDate)
     val count = ChronoUnit.MONTHS.between(first, YearMonth.from(maxDate)).toInt() + 1
@@ -115,13 +118,16 @@ fun MonthCalendar(
                         )
                     }
                 }
-                Text(
-                    title,
-                    Modifier.weight(1f).clip(CircleShape)
-                        .clickable { onMonthClick(shown.year, shown.monthValue) }
-                        .padding(vertical = 6.dp),
-                    fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                )
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Text(
+                        title,
+                        Modifier.clip(CircleShape)
+                            .clickable { onMonthClick(shown.year, shown.monthValue) }
+                            .onGloballyPositioned(onTitlePositioned)
+                            .padding(vertical = 6.dp),
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    )
+                }
                 if (count > 1) {
                     Box(
                         Modifier.size(48.dp).clip(CircleShape).combinedClickable(

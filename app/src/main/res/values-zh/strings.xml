@@ -44,6 +44,15 @@
     <string name="filters_title">显示的筛选项</string>
     <string name="filters_years">年度合计</string>
     <string name="home_show_filter_bar">显示筛选栏</string>
+    <!-- Hints -->
+    <string name="hint_title">提示</string>
+    <string name="hint_hero_swipe_message">在步数区域左右滑动，即可快速对比过去的日期或时间段</string>
+    <string name="hint_calendar_month_message">点按日历中的月份名称，可快速查看当月概览。滑动即可切换过往月份</string>
+    <string name="hint_step_count_message">点按步数即可修改今天或过去某天的记录：输入新数值，补上漏记的步数或去掉多余的步数</string>
+    <string name="hint_hide_all">隐藏所有提示</string>
+    <string name="restore_hints_title">恢复提示</string>
+    <string name="restore_hints_summary">重新显示已关闭或隐藏的提示</string>
+    <string name="restore_hints_confirm_message">所有提示将重新显示。</string>
     <string name="calories">%1$s 千卡</string>
     <string name="avg_per_day_pill">%1$s / 天</string>
     <plurals name="goal_reached_times">
@@ -110,6 +119,7 @@
     <string name="daily_goal_notification">达成时提醒</string>
     <string name="daily_goal_target">每日步数目标</string>
     <string name="daily_goal_hint">请输入你的每日步数目标</string>
+    <string name="daily_goal_help_message">Stepsy 的\"每日目标\"功能让你灵活地追踪个人目标。目标由你来定，激励功能也可以随心设置。偶尔给自己\"放个假\"，这里绝不会评判你。\n\n你可以随时调整目标值，这不会影响你的步数数据。</string>
     <string name="daily_goal_none">无目标</string>
     <string name="goal_preset_off">关闭</string>
     <string name="goal_preset_custom">自定义</string>

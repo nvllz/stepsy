@@ -285,4 +285,13 @@ internal object DebugTools {
             Intent(ctx, MotionService::class.java).apply { action = "UPDATE_NOTIFICATION" }
         )
     }
+
+    internal fun clearHints() {
+        runBlocking {
+            AppPreferences.dataStore.edit { prefs ->
+                prefs.remove(AppPreferences.PreferenceKeys.HINTS_SEEN)
+                prefs.remove(AppPreferences.PreferenceKeys.HINTS_DISABLED)
+            }
+        }
+    }
 }

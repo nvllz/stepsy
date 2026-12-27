@@ -52,6 +52,15 @@
     <string name="filters_title">Widoczne filtry</string>
     <string name="filters_years">Sumy roczne</string>
     <string name="home_show_filter_bar">Pokaż pasek filtrów</string>
+    <!-- Hints -->
+    <string name="hint_title">Wskazówka</string>
+    <string name="hint_hero_swipe_message">Przesuń palcem w lewo lub w prawo po liczbie kroków, aby szybko porównać poprzednie dni lub okresy</string>
+    <string name="hint_calendar_month_message">Dotknij nazwy miesiąca w kalendarzu, aby zobaczyć jego krótkie podsumowanie. Przesuwaj palcem, aby przechodzić między poprzednimi miesiącami</string>
+    <string name="hint_step_count_message">Dotknij liczby kroków, aby edytować wynik z dzisiaj lub z wcześniejszego dnia: wpisz nową wartość, aby dodać pominięte kroki lub usunąć nadmiarowe</string>
+    <string name="hint_hide_all">Ukryj wszystkie wskazówki</string>
+    <string name="restore_hints_title">Przywróć wskazówki</string>
+    <string name="restore_hints_summary">Pokaż ponownie zamknięte lub ukryte wskazówki</string>
+    <string name="restore_hints_confirm_message">Wszystkie wskazówki pojawią się ponownie.</string>
     <string name="calories">%1$s kcal</string>
     <string name="avg_per_day_pill">%1$s / dzień</string>
     <plurals name="goal_reached_times">
@@ -122,6 +131,7 @@
     <string name="daily_goal_notification">Powiadom po osiągnięciu</string>
     <string name="daily_goal_target">Dzienny cel kroków</string>
     <string name="daily_goal_hint">Wprowadź dzienny cel kroków</string>
+    <string name="daily_goal_help_message">Cel dzienny w Stepsy to elastyczny sposób na śledzenie własnych postępów. To Ty wyznaczasz cel i dopasowujesz funkcje motywacyjne tak, jak chcesz. Nikt nie będzie Cię oceniać za \"dni wolne\".\n\nCel możesz zmienić w każdej chwili. Nie wpływa to na dane o Twoich krokach.</string>
     <string name="daily_goal_none">Brak celu</string>
     <string name="goal_preset_off">Wyłączony</string>
     <string name="goal_preset_custom">Własny</string>

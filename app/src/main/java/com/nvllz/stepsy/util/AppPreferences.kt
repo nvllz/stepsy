@@ -55,6 +55,8 @@ object AppPreferences {
         val LAST_SEEN_ANNOUNCEMENT_VERSION       = intPreferencesKey("last_seen_announcement_version")
         val STAR_PROMPT_HANDLED                  = booleanPreferencesKey("star_prompt_handled")
         val LAST_PROMPT_SHOWN_MS                 = longPreferencesKey("last_prompt_shown_ms")
+        val HINTS_SEEN                           = stringSetPreferencesKey("hints_seen")
+        val HINTS_DISABLED                       = booleanPreferencesKey("hints_disabled")
         val ONBOARDING_COMPLETED                 = booleanPreferencesKey("onboarding_completed")
         val SETUP_CARD_DISMISSED                 = stringSetPreferencesKey("setup_card_dismissed")
     }
@@ -63,7 +65,7 @@ object AppPreferences {
         "STEPS", "DATE", "base_total_steps", "last_notified_milestone",
         "encouraging_state", "is_paused", "app_version_code", "onboarding_completed",
         "setup_card_dismissed", "last_seen_announcement_version", "star_prompt_handled",
-        "last_prompt_shown_ms",
+        "last_prompt_shown_ms", "hints_seen", "hints_disabled",
         "backup_location_uri", "backup_frequency", "backup_retention",
         "day_start_prev_hour", "day_start_switch_ms",
     )
@@ -351,6 +353,24 @@ object AppPreferences {
     var lastPromptShownMs: Long
         get() = runBlocking { dataStore.data.map { it[PreferenceKeys.LAST_PROMPT_SHOWN_MS] ?: 0L }.first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.LAST_PROMPT_SHOWN_MS] = value } }
+
+    fun hintsSeenFlow(): Flow<Set<String>> =
+        dataStore.data.map { it[PreferenceKeys.HINTS_SEEN] ?: emptySet() }
+
+    fun hintsDisabledFlow(): Flow<Boolean> =
+        dataStore.data.map { it[PreferenceKeys.HINTS_DISABLED] ?: false }
+
+    var hintsDisabled: Boolean
+        get() = runBlocking { hintsDisabledFlow().first() }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HINTS_DISABLED] = value } }
+
+    fun markHintSeen(id: String) {
+        runBlocking {
+            dataStore.edit { prefs ->
+                prefs[PreferenceKeys.HINTS_SEEN] = (prefs[PreferenceKeys.HINTS_SEEN] ?: emptySet()) + id
+            }
+        }
+    }
 
     fun onboardingCompletedFlow(): Flow<Boolean> =
         dataStore.data.map { it[PreferenceKeys.ONBOARDING_COMPLETED] ?: true }

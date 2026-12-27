@@ -48,6 +48,15 @@
     <string name="filters_title">מסננים גלויים</string>
     <string name="filters_years">סיכומים שנתיים</string>
     <string name="home_show_filter_bar">הצגת סרגל מסננים</string>
+    <!-- Hints -->
+    <string name="hint_title">טיפ</string>
+    <string name="hint_hero_swipe_message">החליקו ימינה או שמאלה על מספר הצעדים כדי להשוות במהירות בין ימים או תקופות מהעבר</string>
+    <string name="hint_calendar_month_message">הקישו על שם החודש בלוח השנה לסקירה מהירה. אפשר לעבור בין חודשים קודמים בהחלקה</string>
+    <string name="hint_step_count_message">הקישו על מספר הצעדים כדי לערוך את הנתון של היום או של יום קודם: הזינו מספר חדש כדי להוסיף צעדים שהתפספסו או להסיר מיותרים</string>
+    <string name="hint_hide_all">הסתרת כל הטיפים</string>
+    <string name="restore_hints_title">שחזור טיפים</string>
+    <string name="restore_hints_summary">הצגה מחדש של טיפים שנסגרו או הוסתרו</string>
+    <string name="restore_hints_confirm_message">כל הטיפים יוצגו שוב.</string>
     <string name="calories">%1$s ק׳ קל׳</string>
     <string name="avg_per_day_pill">%1$s / יום</string>
     <plurals name="goal_reached_times">
@@ -116,6 +125,7 @@
     <string name="daily_goal_notification">שליחת התראה בעת הגעה ליעד</string>
     <string name="daily_goal_target">יעד צעדים יומי</string>
     <string name="daily_goal_hint">נא לבחור את יעד הצעדים היומי שלך</string>
+    <string name="daily_goal_help_message">היעד היומי ב-Stepsy הוא דרך גמישה לעקוב אחר המטרות האישיות שלכם. אתם קובעים את היעד ומתאימים את אפשרויות המוטיבציה איך שנוח לכם. אף אחד לא ישפוט אתכם על \"ימי חופש\".\n\nאפשר לשנות את היעד בכל עת. זה לא משפיע על נתוני הצעדים שלכם.</string>
     <string name="daily_goal_none">ללא יעד</string>
     <string name="goal_preset_off">כבוי</string>
     <string name="goal_preset_custom">מותאם אישית</string>

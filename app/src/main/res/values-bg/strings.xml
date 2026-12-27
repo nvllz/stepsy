@@ -44,6 +44,15 @@
     <string name="filters_title">Видими филтри</string>
     <string name="filters_years">Общо по години</string>
     <string name="home_show_filter_bar">Показване на лентата с филтри</string>
+    <!-- Hints -->
+    <string name="hint_title">Подсказка</string>
+    <string name="hint_hero_swipe_message">Плъзнете наляво или надясно върху броя крачки, за да сравните бързо минали дни или периоди</string>
+    <string name="hint_calendar_month_message">Докоснете името на месеца в календара за бърз преглед. С плъзгане можете да преминавате между минали месеци</string>
+    <string name="hint_step_count_message">Докоснете броя крачки, за да редактирате днешния или някой минал ден: въведете ново число, за да добавите пропуснати крачки или да премахнете излишни</string>
+    <string name="hint_hide_all">Скриване на всички подсказки</string>
+    <string name="restore_hints_title">Възстановяване на подсказките</string>
+    <string name="restore_hints_summary">Повторно показване на затворените и скритите подсказки</string>
+    <string name="restore_hints_confirm_message">Всички подсказки ще се показват отново.</string>
     <string name="calories">%1$s ккал</string>
     <string name="avg_per_day_pill">%1$s / ден</string>
     <plurals name="goal_reached_times">
@@ -110,6 +119,7 @@
     <string name="daily_goal_notification">Извести при достигане</string>
     <string name="daily_goal_target">Дневна цел за крачки</string>
     <string name="daily_goal_hint">Въведете дневната цел за крачки</string>
+    <string name="daily_goal_help_message">Дневната цел в Stepsy е гъвкав начин да следите личните си цели. Вие определяте целта и настройвате мотивиращите функции, както ви харесва. Никой няма да ви съди за \"почивните дни\".\n\nМожете да променяте целта си по всяко време. Това не влияе на данните за крачките ви.</string>
     <string name="daily_goal_none">Без цел</string>
     <string name="goal_preset_off">Изкл.</string>
     <string name="goal_preset_custom">Своя</string>

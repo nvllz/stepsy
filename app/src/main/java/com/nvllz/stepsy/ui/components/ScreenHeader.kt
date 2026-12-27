@@ -1,6 +1,7 @@
 package com.nvllz.stepsy.ui.components
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -19,7 +20,12 @@ import androidx.compose.ui.unit.sp
 import com.nvllz.stepsy.R
 
 @Composable
-fun ScreenHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ScreenHeader(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
     Row(
         modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -36,5 +42,9 @@ fun ScreenHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifie
             fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 12.dp),
         )
+        if (action != null) {
+            Spacer(Modifier.weight(1f))
+            action()
+        }
     }
 }

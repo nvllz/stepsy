@@ -25,12 +25,30 @@ fun NumberInputDialog(title: String, initial: String, onConfirm: (String) -> Uni
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     StepsyDialog(title, onDismiss, stringResource(android.R.string.ok), { onConfirm(value.text.trim()) }) {
-        TextField(
+        NumberTextField(
             value = value,
             onValueChange = { value = it.copy(text = it.text.filter(Char::isDigit)) },
-            singleLine = true, shape = RoundedCornerShape(16.dp), colors = fieldColors(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
         )
     }
+}
+
+@Composable
+fun NumberTextField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    readOnly: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        readOnly = readOnly,
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        colors = fieldColors(),
+        keyboardOptions = keyboardOptions,
+        modifier = modifier,
+    )
 }

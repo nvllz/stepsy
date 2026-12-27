@@ -44,6 +44,15 @@
     <string name="filters_title">Sichtbare Filter</string>
     <string name="filters_years">Jahressummen</string>
     <string name="home_show_filter_bar">Filterleiste anzeigen</string>
+    <!-- Hints -->
+    <string name="hint_title">Tipp</string>
+    <string name="hint_hero_swipe_message">Wische auf der Schrittzahl nach links oder rechts, um frühere Tage oder Zeiträume schnell zu vergleichen</string>
+    <string name="hint_calendar_month_message">Tippe im Kalender auf den Monatsnamen für einen schnellen Überblick. Per Wischen wechselst du zwischen früheren Monaten</string>
+    <string name="hint_step_count_message">Tippe auf die Schrittzahl, um den Wert von heute oder einem früheren Tag zu bearbeiten: Gib eine neue Zahl ein, um fehlende Schritte zu ergänzen oder überzählige zu entfernen</string>
+    <string name="hint_hide_all">Alle Tipps ausblenden</string>
+    <string name="restore_hints_title">Tipps wiederherstellen</string>
+    <string name="restore_hints_summary">Geschlossene oder ausgeblendete Tipps wieder anzeigen</string>
+    <string name="restore_hints_confirm_message">Alle Tipps werden wieder angezeigt.</string>
     <string name="calories">%1$s kcal</string>
     <string name="avg_per_day_pill">%1$s / Tag</string>
     <plurals name="goal_reached_times">
@@ -110,6 +119,7 @@
     <string name="daily_goal_notification">Bei Zielerreichung benachrichtigen</string>
     <string name="daily_goal_target">Tägliches Schrittziel</string>
     <string name="daily_goal_hint">Geben Sie Ihr tägliches Schrittziel ein</string>
+    <string name="daily_goal_help_message">Das Tagesziel in Stepsy ist eine flexible Möglichkeit, deine persönlichen Ziele im Blick zu behalten. Du legst das Ziel fest und passt die Motivationsfunktionen ganz nach deinem Geschmack an. Für deine \"freien Tage\" wird dich hier niemand verurteilen.\n\nDu kannst dein Ziel jederzeit ändern. Auf deine Schrittdaten hat das keinen Einfluss.</string>
     <string name="daily_goal_none">Kein Ziel</string>
     <string name="goal_preset_off">Aus</string>
     <string name="goal_preset_custom">Eigenes</string>

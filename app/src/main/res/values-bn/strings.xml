@@ -44,6 +44,15 @@
     <string name="filters_title">দৃশ্যমান ফিল্টার</string>
     <string name="filters_years">বছরভিত্তিক মোট</string>
     <string name="home_show_filter_bar">ফিল্টার বার দেখান</string>
+    <!-- Hints -->
+    <string name="hint_title">টিপ</string>
+    <string name="hint_hero_swipe_message">আগের দিন বা সময়সীমা দ্রুত তুলনা করতে পদক্ষেপ সংখ্যার ওপর বাঁয়ে বা ডানে সোয়াইপ করুন</string>
+    <string name="hint_calendar_month_message">মাসের এক ঝলক দেখতে ক্যালেন্ডারে মাসের নামে ট্যাপ করুন। সোয়াইপ করে আগের মাসগুলোতেও যেতে পারেন</string>
+    <string name="hint_step_count_message">আজকের বা আগের কোনো দিনের হিসাব বদলাতে পদক্ষেপ সংখ্যায় ট্যাপ করুন: বাদ পড়া পদক্ষেপ যোগ করতে বা বাড়তিগুলো সরাতে নতুন সংখ্যা দিন</string>
+    <string name="hint_hide_all">সব টিপ লুকান</string>
+    <string name="restore_hints_title">টিপ ফিরিয়ে আনুন</string>
+    <string name="restore_hints_summary">বন্ধ করা বা লুকানো টিপগুলো আবার দেখুন</string>
+    <string name="restore_hints_confirm_message">সব টিপ আবার দেখানো হবে।</string>
     <string name="calories">%1$s কিলোক্যালরি</string>
     <string name="avg_per_day_pill">%1$s / দিন</string>
     <plurals name="goal_reached_times">
@@ -110,6 +119,7 @@
     <string name="daily_goal_notification">লক্ষ্য পেলে নোটিশ দাও</string>
     <string name="daily_goal_target">দৈনিক পদচারণার লক্ষ্য</string>
     <string name="daily_goal_hint">আপনার দৈনিক পদচারণার লক্ষ্য লিখুন</string>
+    <string name="daily_goal_help_message">Stepsy-র দৈনিক লক্ষ্য আপনার ব্যক্তিগত লক্ষ্য অনুসরণের একটি সহজ, নমনীয় উপায়। লক্ষ্য আপনিই ঠিক করুন, আর অনুপ্রেরণার ফিচারগুলো নিজের মতো সাজিয়ে নিন। \"বিশ্রামের দিনগুলোর\" জন্য কেউ আপনাকে বিচার করবে না।\n\nযেকোনো সময় লক্ষ্য বদলাতে পারেন। এতে আপনার পদক্ষেপের তথ্যে কোনো প্রভাব পড়ে না।</string>
     <string name="daily_goal_none">কোনো লক্ষ্য নেই</string>
     <string name="goal_preset_off">বন্ধ</string>
     <string name="goal_preset_custom">নিজস্ব</string>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 
+internal val StepsyDialogCardPadding = 24.dp
+
 @Composable
 fun StepsyDialog(
     title: String? = null,
@@ -32,7 +35,7 @@ fun StepsyDialog(
     onConfirm: () -> Unit = {},
     dismissText: String? = stringResource(android.R.string.cancel),
     confirmEnabled: Boolean = true,
-    content: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         val window = generateSequence(LocalView.current) { it.parent as? View }
@@ -41,21 +44,43 @@ fun StepsyDialog(
             window?.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             window?.setDimAmount(0.8f)
         }
-        val shape = RoundedCornerShape(28.dp)
-        Column(
-            Modifier.clip(shape).background(StepsyTheme.colors.dialogSurface)
-                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.11f), shape)
-                .padding(24.dp),
-        ) {
-            title?.let {
-                Text(it, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 16.dp))
-            }
-            content()
-            if (dismissText != null || confirmText != null) {
-                Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (dismissText != null) SecondaryButton(dismissText, onDismiss, Modifier.weight(1f))
-                    if (confirmText != null) PrimaryButton(confirmText, onConfirm, Modifier.weight(1f), enabled = confirmEnabled)
-                }
+        StepsyDialogCard(
+            title = title,
+            onDismiss = onDismiss,
+            confirmText = confirmText,
+            onConfirm = onConfirm,
+            dismissText = dismissText,
+            confirmEnabled = confirmEnabled,
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun StepsyDialogCard(
+    title: String? = null,
+    onDismiss: () -> Unit,
+    confirmText: String? = null,
+    onConfirm: () -> Unit = {},
+    dismissText: String? = stringResource(android.R.string.cancel),
+    confirmEnabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        modifier.clip(shape).background(StepsyTheme.colors.dialogSurface)
+            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.11f), shape)
+            .padding(StepsyDialogCardPadding),
+    ) {
+        title?.let {
+            Text(it, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 16.dp))
+        }
+        content()
+        if (dismissText != null || confirmText != null) {
+            Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (dismissText != null) SecondaryButton(dismissText, onDismiss, Modifier.weight(1f))
+                if (confirmText != null) PrimaryButton(confirmText, onConfirm, Modifier.weight(1f), enabled = confirmEnabled)
             }
         }
     }

@@ -44,6 +44,15 @@
     <string name="filters_title">表示するフィルター</string>
     <string name="filters_years">年ごとの合計</string>
     <string name="home_show_filter_bar">フィルターバーを表示</string>
+    <!-- Hints -->
+    <string name="hint_title">ヒント</string>
+    <string name="hint_hero_swipe_message">歩数の部分を左右にスワイプすると、過去の日や期間をすばやく比較できます</string>
+    <string name="hint_calendar_month_message">カレンダーの月名をタップすると、その月の概要をさっと確認できます。スワイプで過去の月にも移動できます</string>
+    <string name="hint_step_count_message">歩数をタップすると、今日や過去の日の記録を編集できます。新しい数値を入力して、記録もれの歩数を足したり、余分な歩数を減らしたりできます</string>
+    <string name="hint_hide_all">すべてのヒントを非表示</string>
+    <string name="restore_hints_title">ヒントを元に戻す</string>
+    <string name="restore_hints_summary">閉じたヒントや非表示にしたヒントをもう一度表示します</string>
+    <string name="restore_hints_confirm_message">すべてのヒントがもう一度表示されます。</string>
     <string name="calories">%1$s kcal</string>
     <string name="avg_per_day_pill">%1$s / 日</string>
     <plurals name="goal_reached_times">
@@ -110,6 +119,7 @@
     <string name="daily_goal_notification">達成時に通知</string>
     <string name="daily_goal_target">1日の目標歩数</string>
     <string name="daily_goal_hint">1日の目標歩数を入力してください</string>
+    <string name="daily_goal_help_message">Stepsyの\"1日の目標\"は、自分のペースで目標に取り組める柔軟な機能です。目標の歩数も、やる気を引き出す機能も、お好みで設定できます。\"お休みの日\"があっても、責められることはありません。\n\n目標はいつでも変更できます。歩数のデータには影響しません。</string>
     <string name="daily_goal_none">目標なし</string>
     <string name="goal_preset_off">オフ</string>
     <string name="goal_preset_custom">カスタム</string>

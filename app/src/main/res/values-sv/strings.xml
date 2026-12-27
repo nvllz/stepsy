@@ -44,6 +44,15 @@
     <string name="filters_title">Synliga filter</string>
     <string name="filters_years">Årssummor</string>
     <string name="home_show_filter_bar">Visa filterfält</string>
+    <!-- Hints -->
+    <string name="hint_title">Tips</string>
+    <string name="hint_hero_swipe_message">Svep åt vänster eller höger på antalet steg för att snabbt jämföra tidigare dagar eller perioder</string>
+    <string name="hint_calendar_month_message">Tryck på månadens namn i kalendern för en snabb överblick. Svep för att bläddra mellan tidigare månader</string>
+    <string name="hint_step_count_message">Tryck på antalet steg för att ändra dagens eller en tidigare dags värde: ange en ny siffra för att lägga till missade steg eller ta bort överflödiga</string>
+    <string name="hint_hide_all">Dölj alla tips</string>
+    <string name="restore_hints_title">Återställ tips</string>
+    <string name="restore_hints_summary">Visa stängda eller dolda tips igen</string>
+    <string name="restore_hints_confirm_message">Alla tips visas igen.</string>
     <string name="calories">%1$s kcal</string>
     <string name="avg_per_day_pill">%1$s / dag</string>
     <plurals name="goal_reached_times">
@@ -110,6 +119,7 @@
     <string name="daily_goal_notification">Avisera vid uppnåelse</string>
     <string name="daily_goal_target">Dagligt stegmål</string>
     <string name="daily_goal_hint">Ange ditt dagliga stegmål</string>
+    <string name="daily_goal_help_message">Dagsmålet i Stepsy är ett flexibelt sätt att följa dina personliga mål. Du bestämmer målet och anpassar motivationsfunktionerna som du vill. Ingen dömer dig för dina \"lediga dagar\".\n\nDu kan ändra målet när du vill. Det påverkar inte dina stegdata.</string>
     <string name="daily_goal_none">Inget mål</string>
     <string name="goal_preset_off">Av</string>
     <string name="goal_preset_custom">Eget</string>

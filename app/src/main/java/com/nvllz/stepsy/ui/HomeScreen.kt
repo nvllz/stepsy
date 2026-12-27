@@ -25,22 +25,28 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -49,19 +55,23 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.components.*
+import com.nvllz.stepsy.ui.hint.HintManager
+import com.nvllz.stepsy.ui.hint.HintMonthSwipePreview
+import com.nvllz.stepsy.ui.hint.HintStepCountPreview
+import com.nvllz.stepsy.ui.hint.HintSwipePreview
 import com.nvllz.stepsy.ui.theme.Chivo
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
@@ -69,6 +79,7 @@ import com.nvllz.stepsy.util.Database
 import com.nvllz.stepsy.util.Util
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
@@ -78,8 +89,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.random.Random
 
 private fun calToDow(cal: Int): DayOfWeek = DayOfWeek.of((cal + 5) % 7 + 1)
+
+private fun formatDayHeader(d: LocalDate, format: SimpleDateFormat): String =
+    format.format(Date(Util.dateStringToCalendarMillis(d.toString())))
 
 private fun monthIndex(s: Selection): Int? =
     (s as? Selection.Month)?.let { (y, m) -> y * 12 + m }
@@ -154,6 +170,52 @@ internal fun HomeScreen(
     }
     val today = Util.logicalToday()
 
+    var showHeroHint by remember { mutableStateOf(false) }
+    var heroHintDialog by rememberSaveable { mutableStateOf(false) }
+    var showCalendarHint by remember { mutableStateOf(false) }
+    var calendarHintDialog by rememberSaveable { mutableStateOf(false) }
+    var showStepHint by remember { mutableStateOf(false) }
+    var stepHintDialog by rememberSaveable { mutableStateOf(false) }
+    val stepCountRect = remember { mutableStateOf<Rect?>(null) }
+    val calendarTitleRect = remember { mutableStateOf<Rect?>(null) }
+    val rootOrigin = remember { mutableStateOf(Offset.Zero) }
+    val rootSize = remember { mutableStateOf(IntSize.Zero) }
+    val scrollViewportTop = remember { mutableStateOf(0f) }
+    val heroHintJitter = remember { Random.nextInt(0, 4) to Random.nextInt(-2, 3) }
+    val calendarHintJitter = remember { Random.nextInt(0, 3) to Random.nextInt(-1, 2) }
+    val stepHintJitter = remember { Random.nextInt(0, 3) to Random.nextInt(-2, 2) }
+    val hintPrefs by remember {
+        combine(AppPreferences.hintsSeenFlow(), AppPreferences.hintsDisabledFlow()) { seen, disabled ->
+            seen to disabled
+        }
+    }.collectAsStateWithLifecycle<Pair<Set<String>, Boolean>?>(initialValue = null)
+    LaunchedEffect(hintPrefs) {
+        val prefs = hintPrefs ?: return@LaunchedEffect
+        val (seen, disabled) = prefs
+        if (disabled) {
+            showHeroHint = false
+            showCalendarHint = false
+            showStepHint = false
+            return@LaunchedEffect
+        }
+        val (hero, calendar, step) = withContext(Dispatchers.IO) {
+            Triple(
+                HintManager.shouldShow(
+                    ctx,
+                    HintManager.HERO_SWIPE,
+                    seen,
+                    disabled,
+                    HintManager.HERO_SWIPE_MIN_AGE_MS,
+                ),
+                HintManager.shouldShow(ctx, HintManager.CALENDAR_MONTH, seen, disabled),
+                HintManager.shouldShow(ctx, HintManager.STEP_COUNT, seen, disabled),
+            )
+        }
+        showHeroHint = hero
+        showCalendarHint = calendar
+        showStepHint = step
+    }
+
     var filters by remember { mutableStateOf(loadFilterVisibility(ctx)) }
     var selection by remember {
         val sel = loadSelection(ctx)
@@ -171,6 +233,7 @@ internal fun HomeScreen(
     var editSteps by remember { mutableStateOf(false) }
     var confirmLower by remember { mutableStateOf<Int?>(null) }
     var showFilterPicker by remember { mutableStateOf(false) }
+    var dailyGoalHelp by rememberSaveable { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
     var pendingEditSteps by remember { mutableStateOf<Int?>(null) }
     val jumpKey = remember { mutableIntStateOf(0) }
@@ -317,8 +380,7 @@ internal fun HomeScreen(
         )
     }
     val dayHeaderFormat = remember { SimpleDateFormat(AppPreferences.dateFormatString, Locale.getDefault()) }
-    fun dayHeader(d: LocalDate): String =
-        dayHeaderFormat.format(Date(Util.dateStringToCalendarMillis(d.toString())))
+    fun dayHeader(d: LocalDate): String = formatDayHeader(d, dayHeaderFormat)
     val ranges = StepRange.entries.filter { it in filters.ranges }.map<StepRange, Pair<Selection?, String>> {
         Selection.Range(it) to stringResource(it.label)
     } + (if (filters.years) years.map { Selection.Year(it) to it.toString() } else emptyList())
@@ -435,14 +497,24 @@ internal fun HomeScreen(
         swipeStepped = true
     }
 
-    fun moveSelection(dir: Int) = when {
-        pickedDay != null -> stepDay(dir)
-        selection is Selection.Month -> stepMonth(dir)
-        dir < 0 && selection == Selection.Range(StepRange.TODAY) -> enterDayMode()
-        else -> moveFilter(dir)
+    fun moveSelection(dir: Int) {
+        when {
+            pickedDay != null -> stepDay(dir)
+            selection is Selection.Month -> stepMonth(dir)
+            dir < 0 && selection == Selection.Range(StepRange.TODAY) -> enterDayMode()
+            else -> moveFilter(dir)
+        }
     }
 
-    Box(Modifier.fillMaxSize().background(StepsyTheme.colors.background)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(StepsyTheme.colors.background)
+            .onGloballyPositioned {
+                rootOrigin.value = it.positionInRoot()
+                rootSize.value = it.size
+            },
+    ) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             TopBar(
                 onOpen = onOpen,
@@ -465,6 +537,7 @@ internal fun HomeScreen(
             Column(
                 Modifier
                     .weight(1f)
+                    .onGloballyPositioned { scrollViewportTop.value = it.positionInRoot().y }
                     .graphicsLayer { alpha = if (filterRowApplied) 1f else 0f }
                     .verticalScroll(scroll)
                     .padding(horizontal = 16.dp)
@@ -581,14 +654,17 @@ internal fun HomeScreen(
                         }
 
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                headerShown.uppercase(),
-                                modifier = Modifier.padding(bottom = 6.dp),
-                                fontSize = 12.sp,
-                                letterSpacing = 2.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = StepsyTheme.colors.accent
-                            )
+                            Box(Modifier.fillMaxWidth()) {
+                                Text(
+                                    headerShown.uppercase(),
+                                    modifier = Modifier.align(Alignment.Center)
+                                        .padding(bottom = 6.dp),
+                                    fontSize = 12.sp,
+                                    letterSpacing = 2.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = StepsyTheme.colors.accent
+                                )
+                            }
                             CountText(
                                 s.steps,
                                 Util::formatSteps,
@@ -600,7 +676,24 @@ internal fun HomeScreen(
                                     fontFeatureSettings = "tnum",
                                     color = MaterialTheme.colorScheme.onSurface
                                 ),
-                                Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = editable) { editSteps = true },
+                                Modifier
+                                    .onGloballyPositioned {
+                                        if (live) {
+                                            val pos = it.positionInRoot()
+                                            val size = it.size
+                                            val base = Rect(
+                                                pos.x,
+                                                pos.y + scroll.value,
+                                                pos.x + size.width,
+                                                pos.y + size.height + scroll.value,
+                                            )
+                                            if (base != stepCountRect.value) stepCountRect.value = base
+                                        }
+                                    }
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(enabled = editable) {
+                                        editSteps = true
+                                    },
                                 duration = if (swipeStepped) 0 else CountTextDefaultDuration,
                             )
                             Text(
@@ -669,9 +762,13 @@ internal fun HomeScreen(
                                         .padding(top = 8.dp)
                                         .clip(CircleShape)
                                         .background(StepsyTheme.colors.muted)
-                                        .clickable(role = Role.Button) {
-                                            ctx.startActivity(Intent(ctx, DailyGoalsActivity::class.java))
-                                        }
+                                        .combinedClickable(
+                                            role = Role.Button,
+                                            onClick = {
+                                                ctx.startActivity(Intent(ctx, DailyGoalsActivity::class.java))
+                                            },
+                                            onLongClick = { dailyGoalHelp = true },
+                                        )
                                         .padding(4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -809,8 +906,9 @@ internal fun HomeScreen(
                             Text(title, fontSize = 13.sp)
                             if (showHelp) {
                                 Spacer(Modifier.width(8.dp))
-                                HourlyHelpButton(
-                                    { showHourlyInfo = true },
+                                HelpChip(
+                                    stringResource(R.string.hourly_average_title),
+                                    onClick = { showHourlyInfo = true },
                                 )
                             }
                         }
@@ -944,6 +1042,17 @@ internal fun HomeScreen(
                             selectedDate = LocalDate.of(y, m, 1)
                             scrollToFold()
                         },
+                        onTitlePositioned = {
+                            val pos = it.positionInRoot()
+                            val size = it.size
+                            val base = Rect(
+                                pos.x,
+                                pos.y + scroll.value,
+                                pos.x + size.width,
+                                pos.y + size.height + scroll.value,
+                            )
+                            if (base != calendarTitleRect.value) calendarTitleRect.value = base
+                        },
                     )
                 }
                 Spacer(Modifier.navigationBarsPadding().height(12.dp))
@@ -958,6 +1067,42 @@ internal fun HomeScreen(
         ) {
             PauseFab(paused, fabPulse, onTogglePause, onPauseOptions)
         }
+
+        HintChipOverlay(
+            rootOrigin = rootOrigin,
+            rootSize = rootSize,
+            scrollViewportTop = scrollViewportTop,
+            calendarTitleRect = calendarTitleRect,
+            stepCountRect = stepCountRect,
+            showHero = showHeroHint,
+            showCalendar = showCalendarHint,
+            showStep = showStepHint && editable,
+            heroJitter = heroHintJitter,
+            calendarJitter = calendarHintJitter,
+            stepJitter = stepHintJitter,
+            scrollOffset = { scroll.value },
+            heroDescription = stringResource(R.string.hint_title) + ": " +
+                stringResource(R.string.hint_hero_swipe_message),
+            calendarDescription = stringResource(R.string.hint_title) + ": " +
+                stringResource(R.string.hint_calendar_month_message),
+            stepDescription = stringResource(R.string.hint_title) + ": " +
+                stringResource(R.string.hint_step_count_message),
+            onHeroClick = {
+                showHeroHint = false
+                heroHintDialog = true
+                scope.launch(Dispatchers.IO) { HintManager.markSeen(HintManager.HERO_SWIPE) }
+            },
+            onCalendarClick = {
+                showCalendarHint = false
+                calendarHintDialog = true
+                scope.launch(Dispatchers.IO) { HintManager.markSeen(HintManager.CALENDAR_MONTH) }
+            },
+            onStepClick = {
+                showStepHint = false
+                stepHintDialog = true
+                scope.launch(Dispatchers.IO) { HintManager.markSeen(HintManager.STEP_COUNT) }
+            },
+        )
     }
 
     if (editSteps) {
@@ -981,6 +1126,48 @@ internal fun HomeScreen(
             stringResource(R.string.confirm_decrease_message),
             onConfirm = { confirmLower = null; applyEdit(n) },
             onDismiss = { confirmLower = null },
+        )
+    }
+    if (dailyGoalHelp) DailyGoalHelpDialog(onDismiss = { dailyGoalHelp = false })
+
+    val hideAllHintsNow = {
+        showHeroHint = false
+        showCalendarHint = false
+        showStepHint = false
+        scope.launch(Dispatchers.IO) { HintManager.hideAll() }
+    }
+    if (heroHintDialog) {
+        HeroHintDialog(
+            today = today,
+            onDismiss = { heroHintDialog = false },
+            onConfirm = { hideAll ->
+                heroHintDialog = false
+                if (hideAll) hideAllHintsNow()
+            },
+        )
+    }
+    if (calendarHintDialog) {
+        CalendarHintDialog(
+            today = today,
+            onDismiss = { calendarHintDialog = false },
+            onConfirm = { hideAll ->
+                calendarHintDialog = false
+                if (hideAll) hideAllHintsNow()
+            },
+        )
+    }
+    if (stepHintDialog) {
+        StepHintDialog(
+            today = today,
+            minDate = minDate,
+            dayTotals = dayTotals,
+            steps = steps,
+            goal = goal,
+            onDismiss = { stepHintDialog = false },
+            onConfirm = { hideAll ->
+                stepHintDialog = false
+                if (hideAll) hideAllHintsNow()
+            },
         )
     }
 
@@ -1025,39 +1212,6 @@ private fun MutedChartLine(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun HourlyHelpButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val description = stringResource(R.string.hourly_average_title)
-    val measurer = rememberTextMeasurer()
-    val glyphColor = lerp(StepsyTheme.colors.accent, Color.White, 0.12f)
-    val style = LocalTextStyle.current.copy(
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        color = glyphColor,
-        platformStyle = PlatformTextStyle(includeFontPadding = false),
-    )
-    Box(
-        modifier
-            .size(20.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-            .semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val layout = measurer.measure("?", style)
-            val bounds = layout.getBoundingBox(0)
-            drawText(
-                layout,
-                topLeft = Offset(
-                    (size.width - (bounds.left + bounds.right)) / 2f,
-                    (size.height - (bounds.top + bounds.bottom)) / 2f,
-                ),
-            )
-        }
-    }
-}
-
-@Composable
 private fun ChartModeToggle(line: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val description = stringResource(
         if (line) R.string.hourly_view_bars else R.string.hourly_view_chart,
@@ -1079,6 +1233,268 @@ private fun ChartModeToggle(line: Boolean, onToggle: () -> Unit, modifier: Modif
                 modifier = Modifier.size(20.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun HeroHintDialog(
+    today: LocalDate,
+    onDismiss: () -> Unit,
+    onConfirm: (Boolean) -> Unit,
+) {
+    var hideAllHints by rememberSaveable { mutableStateOf(false) }
+    val dayHeaderFormat = remember { SimpleDateFormat(AppPreferences.dateFormatString, Locale.getDefault()) }
+    StepsyDialog(
+        title = stringResource(R.string.hint_title),
+        onDismiss = onDismiss,
+        confirmText = stringResource(android.R.string.ok),
+        onConfirm = { onConfirm(hideAllHints) },
+        dismissText = null,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            HintSwipePreview(
+                todayLabel = stringResource(R.string.label_today),
+                past7Label = stringResource(R.string.header_7d),
+                yesterdayLabel = formatDayHeader(today.minusDays(1), dayHeaderFormat),
+                twoDaysAgoLabel = formatDayHeader(today.minusDays(2), dayHeaderFormat),
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.hint_hero_swipe_message))
+            HideAllHintsOption(hideAllHints) { hideAllHints = it }
+        }
+    }
+}
+
+@Composable
+private fun CalendarHintDialog(
+    today: LocalDate,
+    onDismiss: () -> Unit,
+    onConfirm: (Boolean) -> Unit,
+) {
+    var hideAllHints by rememberSaveable { mutableStateOf(false) }
+    val month = YearMonth.from(today)
+    val previous = month.minusMonths(1)
+    val twoMonthsAgo = month.minusMonths(2)
+    StepsyDialog(
+        title = stringResource(R.string.hint_title),
+        onDismiss = onDismiss,
+        confirmText = stringResource(android.R.string.ok),
+        onConfirm = { onConfirm(hideAllHints) },
+        dismissText = null,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            HintMonthSwipePreview(
+                currentMonthLabel = monthTitle(month.year, month.monthValue),
+                previousMonthLabel = monthTitle(previous.year, previous.monthValue),
+                twoMonthsAgoLabel = monthTitle(twoMonthsAgo.year, twoMonthsAgo.monthValue),
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.hint_calendar_month_message))
+            HideAllHintsOption(hideAllHints) { hideAllHints = it }
+        }
+    }
+}
+
+@Composable
+private fun StepHintDialog(
+    today: LocalDate,
+    minDate: LocalDate,
+    dayTotals: Map<LocalDate, Int>,
+    steps: Int,
+    goal: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Boolean) -> Unit,
+) {
+    var hideAllHints by rememberSaveable { mutableStateOf(false) }
+    val dayHeaderFormat = remember { SimpleDateFormat(AppPreferences.dateFormatString, Locale.getDefault()) }
+    StepsyDialog(
+        title = stringResource(R.string.hint_title),
+        onDismiss = onDismiss,
+        confirmText = stringResource(android.R.string.ok),
+        onConfirm = { onConfirm(hideAllHints) },
+        dismissText = null,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            val yesterday = today.minusDays(1)
+            val previewPreviousSteps = remember {
+                if (minDate < today) dayTotals[yesterday] ?: 0 else Random.nextInt(500, 15001)
+            }
+            val editTitle = stringResource(R.string.edit_step_count)
+            val todayBarProgress = if (goal > 0) steps.toFloat() / goal else null
+            val previousBarProgress = if (goal > 0) previewPreviousSteps.toFloat() / goal else null
+            HintStepCountPreview(
+                todayLabel = stringResource(R.string.label_today),
+                todayStepsLabel = pluralStringResource(R.plurals.steps_word, steps),
+                todayCountText = Util.formatSteps(steps),
+                todayDialogTitle = stringResource(
+                    R.string.edit_step_count_for_date,
+                    editTitle,
+                    stringResource(R.string.label_today),
+                ),
+                todayProgress = todayBarProgress,
+                previousDayLabel = formatDayHeader(yesterday, dayHeaderFormat),
+                previousStepsLabel = pluralStringResource(R.plurals.steps_word, previewPreviousSteps),
+                previousCountText = Util.formatSteps(previewPreviousSteps),
+                previousDialogTitle = stringResource(
+                    R.string.edit_step_count_for_date,
+                    editTitle,
+                    yesterday.toString(),
+                ),
+                previousProgress = previousBarProgress,
+                cancelLabel = stringResource(android.R.string.cancel),
+                okLabel = stringResource(android.R.string.ok),
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.hint_step_count_message))
+            HideAllHintsOption(hideAllHints) { hideAllHints = it }
+        }
+    }
+}
+
+@Composable
+private fun HintChipOverlay(
+    rootOrigin: State<Offset>,
+    rootSize: State<IntSize>,
+    scrollViewportTop: State<Float>,
+    calendarTitleRect: State<Rect?>,
+    stepCountRect: State<Rect?>,
+    showHero: Boolean,
+    showCalendar: Boolean,
+    showStep: Boolean,
+    heroJitter: Pair<Int, Int>,
+    calendarJitter: Pair<Int, Int>,
+    stepJitter: Pair<Int, Int>,
+    scrollOffset: () -> Int,
+    heroDescription: String,
+    calendarDescription: String,
+    stepDescription: String,
+    onHeroClick: () -> Unit,
+    onCalendarClick: () -> Unit,
+    onStepClick: () -> Unit,
+) {
+    val density = LocalDensity.current
+    val origin = rootOrigin.value
+    val rootWidth = rootSize.value.width
+    val contentTopPx = (scrollViewportTop.value - origin.y).roundToInt().coerceAtLeast(0)
+    val heroSize = 36.dp
+    val calendarSize = 26.dp
+    val stepSize = 28.dp
+    val heroChipPx = with(density) { heroSize.roundToPx() }
+    val calendarChipPx = with(density) { calendarSize.roundToPx() }
+    val stepChipPx = with(density) { stepSize.roundToPx() }
+    val heroPos = stepCountRect.value?.let { r ->
+        val top = r.top - origin.y - contentTopPx
+        IntOffset(
+            (rootWidth - heroChipPx - with(density) { 28.dp.toPx() } -
+                with(density) { heroJitter.first.dp.toPx() }).roundToInt(),
+            (top + r.height - with(density) { 6.dp.toPx() } - heroChipPx / 2f +
+                with(density) { heroJitter.second.dp.toPx() }).roundToInt(),
+        )
+    }
+    val calendarPos = calendarTitleRect.value?.let { r ->
+        val left = r.left - origin.x
+        val top = r.top - origin.y - contentTopPx
+        IntOffset(
+            (left + r.width + with(density) { 6.dp.toPx() } +
+                with(density) { calendarJitter.first.dp.toPx() }).roundToInt(),
+            (top + (r.height - calendarChipPx) / 2f - with(density) { 4.dp.toPx() } +
+                with(density) { calendarJitter.second.dp.toPx() }).roundToInt(),
+        )
+    }
+    val stepPos = stepCountRect.value?.let { r ->
+        val left = r.left - origin.x
+        val top = r.top - origin.y - contentTopPx
+        IntOffset(
+            (left - stepChipPx - with(density) { 9.dp.toPx() } -
+                with(density) { stepJitter.first.dp.toPx() }).roundToInt(),
+            (top + r.height * 0.30f - stepChipPx / 2f -
+                with(density) { 3.dp.toPx() } +
+                with(density) { stepJitter.second.dp.toPx() }).roundToInt(),
+        )
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .padding(top = with(density) { contentTopPx.toDp() })
+            .clipToBounds(),
+    ) {
+        FloatingHelpChip(
+            visible = showHero,
+            position = heroPos,
+            size = heroSize,
+            description = heroDescription,
+            scrollOffset = scrollOffset,
+            onClick = onHeroClick,
+        )
+        FloatingHelpChip(
+            visible = showCalendar,
+            position = calendarPos,
+            size = calendarSize,
+            description = calendarDescription,
+            scrollOffset = scrollOffset,
+            onClick = onCalendarClick,
+        )
+        FloatingHelpChip(
+            visible = showStep,
+            position = stepPos,
+            size = stepSize,
+            description = stepDescription,
+            scrollOffset = scrollOffset,
+            onClick = onStepClick,
+        )
+    }
+}
+
+@Composable
+private fun FloatingHelpChip(
+    visible: Boolean,
+    position: IntOffset?,
+    size: Dp,
+    description: String,
+    scrollOffset: () -> Int,
+    onClick: () -> Unit,
+) {
+    if (!visible || position == null) return
+    HelpChip(
+        description = description,
+        onClick = onClick,
+        size = size,
+        modifier = Modifier.offset { IntOffset(position.x, position.y - scrollOffset()) },
+    )
+}
+
+@Composable
+private fun HideAllHintsOption(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .toggleable(
+                value = checked,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Checkbox,
+            ) { onCheckedChange(it) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.hint_hide_all))
     }
 }
 

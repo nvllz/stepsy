@@ -44,6 +44,15 @@
     <string name="filters_title">Zichtbare filters</string>
     <string name="filters_years">Jaartotalen</string>
     <string name="home_show_filter_bar">Filterbalk tonen</string>
+    <!-- Hints -->
+    <string name="hint_title">Tip</string>
+    <string name="hint_hero_swipe_message">Veeg naar links of rechts over je aantal stappen om snel eerdere dagen of periodes te vergelijken</string>
+    <string name="hint_calendar_month_message">Tik in de kalender op de maandnaam voor een snel overzicht. Veeg om door eerdere maanden te bladeren</string>
+    <string name="hint_step_count_message">Tik op je aantal stappen om het totaal van vandaag of een eerdere dag aan te passen: vul een nieuw aantal in om gemiste stappen toe te voegen of overbodige te verwijderen</string>
+    <string name="hint_hide_all">Alle tips verbergen</string>
+    <string name="restore_hints_title">Tips herstellen</string>
+    <string name="restore_hints_summary">Gesloten of verborgen tips opnieuw tonen</string>
+    <string name="restore_hints_confirm_message">Alle tips worden weer getoond.</string>
     <string name="calories">%1$s kcal</string>
     <string name="avg_per_day_pill">%1$s / dag</string>
     <plurals name="goal_reached_times">
@@ -110,6 +119,7 @@
     <string name="daily_goal_notification">Melden wanneer doel is bereikt</string>
     <string name="daily_goal_target">Dagelijks doel</string>
     <string name="daily_goal_hint">Voer je doelstelling in</string>
+    <string name="daily_goal_help_message">Het dagdoel in Stepsy is een flexibele manier om je persoonlijke doelen bij te houden. Jij bepaalt het doel en stelt de motivatiefuncties in zoals jij wilt. Niemand oordeelt over je \"vrije dagen\".\n\nJe kunt je doel altijd aanpassen. Dat heeft geen invloed op je stappengegevens.</string>
     <string name="daily_goal_none">Geen doel</string>
     <string name="goal_preset_off">Uit</string>
     <string name="goal_preset_custom">Eigen</string>

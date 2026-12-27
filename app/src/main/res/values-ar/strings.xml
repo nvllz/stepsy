@@ -60,7 +60,16 @@
     <string name="filters_title">المرشحات الظاهرة</string>
     <string name="filters_years">إجمالي السنوات</string>
     <string name="home_show_filter_bar">إظهار شريط المرشحات</string>
-    <string name="calories">%1$d سعرة حرارية</string>
+    <!-- Hints -->
+    <string name="hint_title">تلميح</string>
+    <string name="hint_hero_swipe_message">اسحب يمينًا أو يسارًا فوق عدد خطواتك لمقارنة الأيام أو الفترات السابقة بسرعة</string>
+    <string name="hint_calendar_month_message">اضغط على اسم الشهر في التقويم لإلقاء نظرة سريعة عليه. واسحب للتنقل بين الأشهر السابقة</string>
+    <string name="hint_step_count_message">اضغط على عدد الخطوات لتعديل مجموع اليوم أو يوم سابق: أدخل رقمًا جديدًا لإضافة خطوات فاتتك أو حذف الزائدة</string>
+    <string name="hint_hide_all">إخفاء كل التلميحات</string>
+    <string name="restore_hints_title">استعادة التلميحات</string>
+    <string name="restore_hints_summary">إظهار التلميحات التي أغلقتها أو أخفيتها من جديد</string>
+    <string name="restore_hints_confirm_message">ستظهر جميع التلميحات مرة أخرى.</string>
+    <string name="calories">%1$s سعرة حرارية</string>
     <string name="avg_per_day_pill">%1$s / يوم</string>
     <plurals name="goal_reached_times">
         <item quantity="zero">تحقيق الهدف: %d مرة</item>
@@ -134,6 +143,7 @@
     <string name="daily_goal_notification">إشعار عند تحقيق الهدف</string>
     <string name="daily_goal_target">هدف الخطوات اليومي</string>
     <string name="daily_goal_hint">أدخل هدفك اليومي للخطوات</string>
+    <string name="daily_goal_help_message">الهدف اليومي في Stepsy طريقة مرنة لمتابعة أهدافك الشخصية. أنت تحدد الهدف وتخصص ميزات التحفيز كما تحب. ولن يحاسبك أحد أبدًا على \"أيام الراحة\".\n\nيمكنك تغيير هدفك في أي وقت، ولن يؤثر ذلك في بيانات خطواتك.</string>
     <string name="daily_goal_none">بدون هدف</string>
     <string name="goal_preset_off">إيقاف</string>
     <string name="goal_preset_custom">مخصص</string>
