@@ -31,6 +31,9 @@
     <string name="header_month">Този месец</string>
     <string name="header_7d">Последни 7 дни</string>
     <string name="header_30d">Последни 30 дни</string>
+    <string name="monthly_average_12m">Средно за последните 12 месеца</string>
+    <string name="monthly_average_title">Средно месечно</string>
+    <string name="monthly_average_year">Средно месечно: %1$d</string>
     <string name="header_year">Година %1$d</string>
     <string name="header_all_time">Общо</string>
     <string name="label_today">Днес</string>
@@ -85,6 +88,7 @@
     <string name="daily_average_title">Дневно средно</string>
     <string name="chart_view_hourly">По часове</string>
     <string name="chart_view_daily">По дни</string>
+    <string name="chart_view_monthly">Месечно</string>
 
     <!-- Screen: Achievements -->
     <string name="achievements_title">Постижения</string>

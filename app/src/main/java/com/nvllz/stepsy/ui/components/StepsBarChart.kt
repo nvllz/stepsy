@@ -56,9 +56,13 @@ fun StepsBarChart(
     }
     val onClick by rememberUpdatedState(onBarClick)
 
-    val animated = values.map { animateFloatAsState(it.toFloat(), spring(0.6f, Spring.StiffnessLow), label = "bar").value }
     val targetMax = maxOf(values.maxOrNull() ?: 0, 1).toFloat().coerceAtLeast(goal * 1.1f) * 1.05f
-    val axis by animateFloatAsState(targetMax, spring(0.6f, Spring.StiffnessLow), label = "axis")
+    val animated = values.map { animateFloatAsState(it / targetMax, spring(0.6f, Spring.StiffnessLow), label = "bar").value }
+    val goalFraction by animateFloatAsState(
+        if (goal > 0) goal / targetMax else 0f,
+        spring(0.6f, Spring.StiffnessLow),
+        label = "goal",
+    )
 
     val onSurface = MaterialTheme.colorScheme.onSurface
     val goalColor = StepsyTheme.colors.goal
@@ -112,13 +116,13 @@ fun StepsBarChart(
         }
 
         if (goal > 0) {
-            val y = base - goal / axis * (base - top)
+            val y = base - goalFraction * (base - top)
             drawLine(axisGray.copy(alpha = 0.4f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(24f, 12f)))
         }
         animated.forEachIndexed { i, a ->
             val g = growth(i)
-            val h = (a / axis * (base - top) * g).coerceIn(0f, base - top)
+            val h = (a * (base - top) * g).coerceIn(0f, base - top)
             val left = i * slot + (slot - barW) / 2
             val bold = boldIndex == i
             val metBrush = if (goal > 0 && values[i] >= goal) Brush.verticalGradient(

@@ -31,6 +31,9 @@
     <string name="header_month">এই মাস</string>
     <string name="header_7d">গত ৭ দিন</string>
     <string name="header_30d">গত ৩০ দিন</string>
+    <string name="monthly_average_12m">গত 12 মাসের গড়</string>
+    <string name="monthly_average_title">মাসিক গড়</string>
+    <string name="monthly_average_year">মাসিক গড়: %1$d</string>
     <string name="header_year">%1$d সাল</string>
     <string name="header_all_time">সর্বমোট</string>
     <string name="label_today">আজ</string>
@@ -85,6 +88,7 @@
     <string name="daily_average_title">দৈনিক গড়</string>
     <string name="chart_view_hourly">ঘণ্টাভিত্তিক</string>
     <string name="chart_view_daily">দৈনিক</string>
+    <string name="chart_view_monthly">মাসিক</string>
 
     <!-- Screen: Achievements -->
     <string name="achievements_title">সাফল্য</string>

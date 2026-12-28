@@ -31,6 +31,9 @@
     <string name="header_month">今月</string>
     <string name="header_7d">過去7日間</string>
     <string name="header_30d">過去30日間</string>
+    <string name="monthly_average_12m">過去12か月の平均</string>
+    <string name="monthly_average_title">月平均</string>
+    <string name="monthly_average_year">月平均: %1$d</string>
     <string name="header_year">%1$d 年</string>
     <string name="header_all_time">全期間</string>
     <string name="label_today">今日</string>
@@ -85,6 +88,7 @@
     <string name="daily_average_title">1日の平均</string>
     <string name="chart_view_hourly">時間別</string>
     <string name="chart_view_daily">日別</string>
+    <string name="chart_view_monthly">月別</string>
 
     <!-- Screen: Achievements -->
     <string name="achievements_title">実績</string>

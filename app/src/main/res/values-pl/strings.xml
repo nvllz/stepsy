@@ -39,6 +39,9 @@
     <string name="header_month">Ten miesiąc</string>
     <string name="header_7d">Ostatnie 7 dni</string>
     <string name="header_30d">Ostatnie 30 dni</string>
+    <string name="monthly_average_12m">Średnia z ostatnich 12 miesięcy</string>
+    <string name="monthly_average_title">Średnia miesięczna</string>
+    <string name="monthly_average_year">Średnia miesięczna: %1$d</string>
     <string name="header_year">Rok %1$d</string>
     <string name="header_all_time">Ogółem</string>
     <string name="label_today">Dziś</string>
@@ -97,6 +100,7 @@
     <string name="daily_average_title">Średnia dzienna</string>
     <string name="chart_view_hourly">Godzinowo</string>
     <string name="chart_view_daily">Dziennie</string>
+    <string name="chart_view_monthly">Miesięcznie</string>
 
     <!-- Screen: Achievements -->
     <string name="achievements_title">Osiągnięcia</string>

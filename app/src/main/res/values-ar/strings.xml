@@ -47,6 +47,9 @@
     <string name="header_month">هذا الشهر</string>
     <string name="header_7d">آخر ٧ أيام</string>
     <string name="header_30d">آخر ٣٠ يومًا</string>
+    <string name="monthly_average_12m">متوسط آخر 12 شهرًا</string>
+    <string name="monthly_average_title">المتوسط الشهري</string>
+    <string name="monthly_average_year">المتوسط الشهري: %1$d</string>
     <string name="header_year">سنة %1$d</string>
     <string name="header_all_time">الإجمالي</string>
     <string name="label_today">اليوم</string>
@@ -109,6 +112,7 @@
     <string name="daily_average_title">المتوسط اليومي</string>
     <string name="chart_view_hourly">ساعي</string>
     <string name="chart_view_daily">يومي</string>
+    <string name="chart_view_monthly">شهري</string>
 
     <!-- Screen: Achievements -->
     <string name="achievements_title">الإنجازات</string>

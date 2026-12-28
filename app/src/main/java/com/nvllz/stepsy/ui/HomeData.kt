@@ -39,8 +39,21 @@ fun monthTitle(year: Int, month: Int): String {
         .replaceFirstChar { it.titlecase(locale) }
 }
 
+enum class ChartView(val key: String) {
+    HOURLY("hourly"), DAILY("daily"), MONTHLY("monthly")
+}
+
 data class Summary(val header: String, val steps: Int, val avg: Int?, val distance: String, val kcal: String, val goalDays: Int = 0)
 data class ChartData(val header: String, val range: String, val values: List<Int>, val labels: List<String>, val dates: List<LocalDate>, val past7: Boolean, val weekdayAverages: Boolean = false)
+data class MonthlyChartData(
+    val header: String,
+    val labels: List<String>,
+    val totals: List<Long>,
+    val dayCounts: List<Int>,
+    val months: List<YearMonth>,
+    val todayIndex: Int,
+    val todayDbSteps: Int,
+)
 data class HourlyPoint(val minute: Int, val value: Int)
 data class HourlyAdjustment(val minute: Int, val delta: Int)
 data class HourlyDay(
@@ -61,6 +74,7 @@ data class HourlyAverage(val points: List<HourlyPoint>, val included: Int, val d
 
 private const val PREFS = "RangePrefs"
 private const val KEY_RANGE = "selected_range"
+private const val KEY_CHART_VIEW = "chart_view"
 private const val KEY_HOURLY = "chart_hourly"
 private const val KEY_CHART_LINE = "chart_line"
 
@@ -78,11 +92,14 @@ fun loadSelection(ctx: Context): Selection {
 
 fun loadSavedRange(ctx: Context) = rangeFromKey(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_RANGE, null))
 
-fun loadHourlyView(ctx: Context): Boolean =
-    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_HOURLY, false)
+fun loadChartView(ctx: Context): ChartView {
+    val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    return ChartView.entries.firstOrNull { it.key == p.getString(KEY_CHART_VIEW, null) }
+        ?: if (p.getBoolean(KEY_HOURLY, false)) ChartView.HOURLY else ChartView.DAILY
+}
 
-fun saveHourlyView(ctx: Context, hourly: Boolean) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
-    putBoolean(KEY_HOURLY, hourly)
+fun saveChartView(ctx: Context, view: ChartView) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+    putString(KEY_CHART_VIEW, view.key)
 }
 
 fun loadChartLine(ctx: Context): Boolean =
@@ -277,6 +294,74 @@ fun loadWeekdayAverages(ctx: Context, sel: Selection): ChartData {
         weekdayAverages = true,
     )
 }
+
+fun buildMonthlyChart(
+    ctx: Context,
+    dayTotals: Map<LocalDate, Int>,
+    past12: Boolean,
+    allTime: Boolean,
+    year: Int,
+    today: LocalDate,
+): MonthlyChartData {
+    val currentMonth = YearMonth.from(today)
+    val totals = LongArray(12)
+    val dayCounts = IntArray(12)
+    val labels: List<String>
+    val months: List<YearMonth>
+    val todayIndex: Int
+    if (allTime) {
+        dayTotals.forEach { (date, steps) ->
+            if (!date.isAfter(today)) {
+                val index = date.monthValue - 1
+                totals[index] += steps.coerceAtLeast(0)
+                dayCounts[index]++
+            }
+        }
+        todayIndex = today.monthValue - 1
+        if (dayTotals[today] == null) dayCounts[todayIndex]++
+        labels = Util.ROMAN_MONTHS
+        months = (1..12).map { month ->
+            YearMonth.of(if (month <= today.monthValue) today.year else today.year - 1, month)
+        }
+    } else {
+        val firstMonth = if (past12) currentMonth.minusMonths(11) else YearMonth.of(year, 1)
+        val firstOrdinal = firstMonth.year * 12 + firstMonth.monthValue - 1
+        months = (0 until 12).map { firstMonth.plusMonths(it.toLong()) }
+        dayTotals.forEach { (date, steps) ->
+            if (!date.isAfter(today)) {
+                val index = date.year * 12 + date.monthValue - 1 - firstOrdinal
+                if (index in 0..11) {
+                    totals[index] += steps.coerceAtLeast(0)
+                    dayCounts[index]++
+                }
+            }
+        }
+        val currentIndex = currentMonth.year * 12 + currentMonth.monthValue - 1 - firstOrdinal
+        todayIndex = if (currentIndex in 0..11) currentIndex else -1
+        if (todayIndex >= 0 && dayTotals[today] == null) dayCounts[todayIndex]++
+        labels = months.map { Util.romanMonth(it.monthValue) }
+    }
+    return MonthlyChartData(
+        header = when {
+            allTime -> ctx.getString(R.string.monthly_average_title)
+            past12 -> ctx.getString(R.string.monthly_average_12m)
+            else -> ctx.getString(R.string.monthly_average_year, year)
+        },
+        labels = labels,
+        totals = totals.toList(),
+        dayCounts = dayCounts.toList(),
+        months = months,
+        todayIndex = todayIndex,
+        todayDbSteps = dayTotals[today] ?: 0,
+    )
+}
+
+fun MonthlyChartData.values(liveSteps: Int): List<Int> =
+    totals.mapIndexed { i, total ->
+        val adjusted = if (i == todayIndex) (total - todayDbSteps + liveSteps).coerceAtLeast(0L) else total
+        val count = dayCounts[i]
+        if (count > 0) (adjusted / count).toInt() else 0
+    }
 
 fun loadHourlyDay(ctx: Context, date: LocalDate, liveSteps: Int): HourlyDay {
     val db = Database.getInstance(ctx)

@@ -31,6 +31,9 @@
     <string name="header_month">Bu ay</string>
     <string name="header_7d">Son 7 gün</string>
     <string name="header_30d">Son 30 gün</string>
+    <string name="monthly_average_12m">Son 12 ayın ortalaması</string>
+    <string name="monthly_average_title">Aylık ortalama</string>
+    <string name="monthly_average_year">Aylık ortalama: %1$d</string>
     <string name="header_year">%1$d Yılı</string>
     <string name="header_all_time">Tüm zamanlar</string>
     <string name="label_today">Bugün</string>
@@ -85,6 +88,7 @@
     <string name="daily_average_title">Günlük ortalama</string>
     <string name="chart_view_hourly">Saatlik</string>
     <string name="chart_view_daily">Günlük</string>
+    <string name="chart_view_monthly">Aylık</string>
 
     <!-- Screen: Achievements -->
     <string name="achievements_title">Başarılar</string>

@@ -31,6 +31,9 @@
     <string name="header_month">This month</string>
     <string name="header_7d">Past 7 days</string>
     <string name="header_30d">Past 30 days</string>
+    <string name="monthly_average_12m">Average of past 12 months</string>
+    <string name="monthly_average_title">Monthly average</string>
+    <string name="monthly_average_year">Monthly average: %1$d</string>
     <string name="header_year">Year %1$d</string>
     <string name="header_all_time">Overall</string>
     <string name="label_today">Today</string>
@@ -88,6 +91,7 @@
     <string name="daily_average_title">Daily average</string>
     <string name="chart_view_hourly">Hourly</string>
     <string name="chart_view_daily">Daily</string>
+    <string name="chart_view_monthly">Monthly</string>
 
     <!-- Screen: Achievements -->
     <string name="achievements_title">Achievements</string>

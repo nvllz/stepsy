@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -99,6 +101,10 @@ private fun formatDayHeader(d: LocalDate, format: SimpleDateFormat): String =
 
 private fun monthIndex(s: Selection): Int? =
     (s as? Selection.Month)?.let { (y, m) -> y * 12 + m }
+
+private val chartControlsPadding = 4.dp
+private val chartToggleGap = 12.dp
+private val chartToggleSize = 32.dp
 
 @Composable
 private fun <T> rememberRefreshed(vararg keys: Any?, compute: () -> T): T {
@@ -245,10 +251,10 @@ internal fun HomeScreen(
     val hourlyEnabled by hourlyFlow.collectAsStateWithLifecycle(remember { AppPreferences.hourlyBreakdown })
     val dayStartFlow = remember { AppPreferences.dayStartHourFlow() }
     val dayStartHour by dayStartFlow.collectAsStateWithLifecycle(remember { AppPreferences.dayStartHour })
-    var hourlyView by remember { mutableStateOf(loadHourlyView(ctx)) }
+    var chartView by remember { mutableStateOf(loadChartView(ctx)) }
     var chartLine by remember { mutableStateOf(loadChartLine(ctx)) }
     var chartRevealed by remember { mutableStateOf(false) }
-    val hourlyMode = hourlyEnabled && hourlyView
+    val hourlyMode = hourlyEnabled && chartView == ChartView.HOURLY
 
     val dayTotals = rememberRefreshed(version) { stepsByDay(ctx) }
     val years = remember(dayTotals) {
@@ -276,6 +282,27 @@ internal fun HomeScreen(
         if (i < 0) chartBase
         else chartBase.copy(values = chartBase.values.toMutableList().also { it[i] = steps })
     }
+    val monthlyAnchor = when (val sel = selection) {
+        is Selection.Year -> YearMonth.of(sel.year, 12)
+        is Selection.Month -> YearMonth.of(sel.year, sel.month)
+        is Selection.Range -> YearMonth.from(pickedDay ?: selectedDate)
+    }
+    val monthlyAllTime = selection == Selection.Range(StepRange.ALL) && pickedDay == null
+    val monthlyPast12 = !monthlyAllTime && selection !is Selection.Year && monthlyAnchor == YearMonth.from(today)
+    val monthlyYear = if (monthlyPast12) today.year else monthlyAnchor.year
+    val monthlyBase = remember(dayTotals, monthlyAllTime, monthlyPast12, monthlyYear, today, chartView) {
+        if (chartView == ChartView.MONTHLY) buildMonthlyChart(ctx, dayTotals, monthlyPast12, monthlyAllTime, monthlyYear, today)
+        else null
+    }
+    val monthlyValues = remember(monthlyBase, steps) { monthlyBase?.values(steps).orEmpty() }
+    val monthlyHighlightMonth = pickedDay?.let(YearMonth::from) ?: when (val sel = selection) {
+        is Selection.Month -> YearMonth.of(sel.year, sel.month)
+        else -> null
+    }
+    val monthlyHighlightIndex = monthlyBase?.let { chart ->
+        if (monthlyHighlightMonth != null) chart.months.indexOf(monthlyHighlightMonth)
+        else chart.todayIndex
+    }?.takeIf { it >= 0 }
     val minDate = remember { firstEntryDate(ctx) }
     val todayPct = if (goal > 0) (steps.toLong() * 100 / goal).toInt() else 0
     val baseHeat = remember(dayTotals, goal) {
@@ -848,38 +875,90 @@ internal fun HomeScreen(
                     tween(250, easing = FastOutSlowInEasing),
                     label = "partialPanel",
                 )
+                var chartPillWidth by remember { mutableIntStateOf(0) }
+                val chartControlsDensity = LocalDensity.current
+                val chartToggleState = remember { MutableTransitionState(hourlyMode) }
+                chartToggleState.targetState = hourlyMode
+                val chartControlsSettled =
+                    chartToggleState.currentState == chartToggleState.targetState
                 Panel(
-                    Modifier.height(
-                        (if (hourlyEnabled) 300.dp else 260.dp) + partialExtra
-                    )
+                    Modifier.height(300.dp + partialExtra)
                 ) {
-                    if (hourlyEnabled) {
-                        Box(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                    Layout(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = chartControlsPadding, end = chartControlsPadding, bottom = 4.dp),
+                        content = {
                             PillSelector(
-                                options = listOf(
-                                    true to stringResource(R.string.chart_view_hourly),
-                                    false to stringResource(R.string.chart_view_daily),
-                                ),
-                                selected = hourlyView,
+                                options = buildList {
+                                    if (hourlyEnabled) add(ChartView.HOURLY to stringResource(R.string.chart_view_hourly))
+                                    add(ChartView.DAILY to stringResource(R.string.chart_view_daily))
+                                    add(ChartView.MONTHLY to stringResource(R.string.chart_view_monthly))
+                                },
+                                selected = if (!hourlyEnabled && chartView == ChartView.HOURLY) ChartView.DAILY else chartView,
                                 onSelect = { chosen ->
-                                    hourlyView = chosen
-                                    saveHourlyView(ctx, chosen)
+                                    chartView = chosen
+                                    saveChartView(ctx, chosen)
                                 },
                                 chipPadding = PaddingValues(horizontal = 16.dp, vertical = 3.dp),
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = if (chartPillWidth > 0) {
+                                    Modifier.width(with(chartControlsDensity) { chartPillWidth.toDp() })
+                                } else {
+                                    Modifier.fillMaxWidth()
+                                },
+                                onContentWidthChanged = { chartPillWidth = it },
+                                autoScroll = chartControlsSettled,
                             )
                             androidx.compose.animation.AnimatedVisibility(
-                                visible = hourlyView,
-                                modifier = Modifier.align(Alignment.CenterEnd),
-                                enter = scaleIn(initialScale = 0.5f) + fadeIn(),
-                                exit = scaleOut(targetScale = 0.5f) + fadeOut(),
+                                visibleState = chartToggleState,
+                                enter = scaleIn(initialScale = 0.5f) + fadeIn() +
+                                    expandHorizontally(
+                                        tween(250, easing = FastOutSlowInEasing),
+                                        expandFrom = Alignment.End,
+                                    ),
+                                exit = scaleOut(targetScale = 0.5f) + fadeOut() +
+                                    shrinkHorizontally(
+                                        tween(220, easing = FastOutSlowInEasing),
+                                        shrinkTowards = Alignment.End,
+                                    ),
                             ) {
-                                ChartModeToggle(
-                                    line = chartLine,
-                                    onToggle = {
-                                        chartLine = !chartLine
-                                        saveChartLine(ctx, chartLine)
-                                    },
+                                Row(
+                                    Modifier.padding(start = chartToggleGap),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    ChartModeToggle(
+                                        line = chartLine,
+                                        onToggle = {
+                                            chartLine = !chartLine
+                                            saveChartLine(ctx, chartLine)
+                                        },
+                                    )
+                                }
+                            }
+                        },
+                    ) { measurables, constraints ->
+                        val rowWidth = constraints.maxWidth
+                        val toggle = measurables.getOrNull(1)?.measure(Constraints(maxWidth = rowWidth))
+                        val toggleWidth = toggle?.width ?: 0
+                        val toggleHeight = toggle?.height ?: 0
+                        val basePillWidth = if (chartPillWidth > 0) {
+                            minOf(chartPillWidth, rowWidth)
+                        } else {
+                            rowWidth
+                        }
+                        val pillLeft = (rowWidth - basePillWidth) / 2
+                        val pillMaxWidth = (rowWidth - toggleWidth - pillLeft).coerceAtLeast(0)
+                        val pill = measurables[0].measure(Constraints(maxWidth = pillMaxWidth))
+                        val height = maxOf(pill.height, toggleHeight)
+                        layout(rowWidth, height) {
+                            pill.place(
+                                x = pillLeft,
+                                y = (height - pill.height) / 2,
+                            )
+                            if (toggle != null) {
+                                toggle.place(
+                                    x = rowWidth - toggle.width,
+                                    y = (height - toggle.height) / 2,
                                 )
                             }
                         }
@@ -912,6 +991,12 @@ internal fun HomeScreen(
                                 )
                             }
                         }
+                    } else if (chartView == ChartView.MONTHLY) {
+                        Text(
+                            text = monthlyBase?.header.orEmpty(),
+                            fontSize = 13.sp, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
+                        )
                     } else {
                         var chartLabelShown by remember { mutableStateOf("") }
                         if (chart.weekdayAverages || !chart.past7 || effDay == null) {
@@ -986,6 +1071,28 @@ internal fun HomeScreen(
                                     modifier = Modifier.fillMaxWidth().weight(1f),
                                 )
                             }
+                        }
+                        chartView == ChartView.MONTHLY -> monthlyBase?.let { monthly ->
+                            StepsBarChart(
+                                values = monthlyValues,
+                                labels = monthly.labels,
+                                goal = if (goal > 0) goal else 0,
+                                selectedIndex = monthlyHighlightIndex?.takeIf { monthlyHighlightMonth != null },
+                                boldIndex = monthlyHighlightIndex,
+                                onBarClick = { i ->
+                                    monthly.months.getOrNull(i)?.let { month ->
+                                        if (!month.isAfter(YearMonth.from(today))) {
+                                            selection = Selection.Month(month.year, month.monthValue)
+                                            pickedDay = null
+                                            selectedDate = month.atDay(1)
+                                            scrollToFold(fast = true)
+                                        }
+                                    }
+                                },
+                                revealInstant = chartRevealed,
+                                onReveal = { chartRevealed = true },
+                                modifier = Modifier.fillMaxWidth().weight(1f),
+                            )
                         }
                         else -> StepsBarChart(
                             values = chart.values, labels = chart.labels,
@@ -1218,7 +1325,7 @@ private fun ChartModeToggle(line: Boolean, onToggle: () -> Unit, modifier: Modif
     )
     Box(
         modifier
-            .size(32.dp)
+            .size(chartToggleSize)
             .clip(CircleShape)
             .background(StepsyTheme.colors.muted)
             .semantics { contentDescription = description }

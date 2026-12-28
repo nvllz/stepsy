@@ -67,6 +67,8 @@ fun <T> PillSelector(
     chipPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
     containerColor: Color? = null,
     elevated: Boolean = false,
+    onContentWidthChanged: ((Int) -> Unit)? = null,
+    autoScroll: Boolean = true,
 ) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     val idx = options.indexOfFirst { it.first == selected }
@@ -96,10 +98,11 @@ fun <T> PillSelector(
         }
     }
 
-    LaunchedEffect(idx, rects[idx]) {
-        if (idx < 0) return@LaunchedEffect
-        val target = rects[idx]?.left ?: return@LaunchedEffect
-        scroll.animateScrollTo(target.roundToInt().coerceAtLeast(0))
+    LaunchedEffect(idx, rects[idx], autoScroll) {
+        if (!autoScroll || idx < 0) return@LaunchedEffect
+        val target = (rects[idx]?.left ?: return@LaunchedEffect).roundToInt()
+            .coerceIn(0, scroll.maxValue)
+        if (target != scroll.value) scroll.animateScrollTo(target)
     }
 
     var boxWidth by remember { mutableStateOf(Int.MAX_VALUE) }
@@ -120,7 +123,9 @@ fun <T> PillSelector(
                 .then(
                     if (elevated) Modifier.border(1.dp, onSurface.copy(alpha = 0.16f), CircleShape) else Modifier
                 )
-                .horizontalScroll(scroll).padding(4.dp)
+                .horizontalScroll(scroll)
+                .onSizeChanged { onContentWidthChanged?.invoke(it.width) }
+                .padding(4.dp)
                 .drawBehind {
                     drawRoundRect(
                         onSurface, topLeft = Offset(x.value, 0f), size = Size(w.value, h.value),

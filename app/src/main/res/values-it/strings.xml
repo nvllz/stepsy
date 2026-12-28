@@ -35,6 +35,9 @@
     <string name="header_month">Questo mese</string>
     <string name="header_7d">Ultimi 7 giorni</string>
     <string name="header_30d">Ultimi 30 giorni</string>
+    <string name="monthly_average_12m">Media degli ultimi 12 mesi</string>
+    <string name="monthly_average_title">Media mensile</string>
+    <string name="monthly_average_year">Media mensile: %1$d</string>
     <string name="header_year">Anno %1$d</string>
     <string name="header_all_time">Totale</string>
     <string name="label_today">Oggi</string>
@@ -91,6 +94,7 @@
     <string name="daily_average_title">Media giornaliera</string>
     <string name="chart_view_hourly">Per ora</string>
     <string name="chart_view_daily">Per giorno</string>
+    <string name="chart_view_monthly">Mensile</string>
 
     <!-- Screen: Achievements -->
     <string name="achievements_title">Risultati</string>

@@ -39,6 +39,9 @@
     <string name="header_month">В этом месяце</string>
     <string name="header_7d">Последние 7 дней</string>
     <string name="header_30d">Последние 30 дней</string>
+    <string name="monthly_average_12m">Среднее за последние 12 месяцев</string>
+    <string name="monthly_average_title">Среднее за месяц</string>
+    <string name="monthly_average_year">Среднее за месяц: %1$d</string>
     <string name="header_year">Год %1$d</string>
     <string name="header_all_time">За всё время</string>
     <string name="label_today">Сегодня</string>
@@ -97,6 +100,7 @@
     <string name="daily_average_title">Среднее за день</string>
     <string name="chart_view_hourly">По часам</string>
     <string name="chart_view_daily">По дням</string>
+    <string name="chart_view_monthly">Помесячно</string>
 
     <!-- Screen: Achievements -->
     <string name="achievements_title">Достижения</string>
