@@ -817,7 +817,7 @@ private fun ChartSection(
             Panel {
                 StepsBarChart(
                     values = report.bars.map { it.avgPerDay },
-                    labels = report.bars.map { it.start.month.getDisplayName(DateTextStyle.NARROW, Locale.getDefault()) },
+                    labels = report.bars.map { romanMonth(it.start.monthValue) },
                     goal = goal, selectedIndex = null, boldIndex = report.barIndexOfToday,
                     onBarClick = {}, revealInstant = true,
                     valueLabel = { Util.formatShortStepsDecimal(it.toLong(), ctx) },
@@ -843,7 +843,7 @@ private fun ChartSection(
                     values = report.bars.map { it.avgPerDay },
                     labels = report.bars.map { bar ->
                         when (report.bucket) {
-                            ReportBucket.MONTH -> bar.start.month.getDisplayName(DateTextStyle.NARROW, Locale.getDefault())
+                            ReportBucket.MONTH -> romanMonth(bar.start.monthValue)
                             ReportBucket.WEEK -> weekLabel(bar.start, bar.end)
                             else -> if (bar.start.dayOfMonth == 1) {
                                 bar.start.dayOfMonth.toString() + " " +
@@ -1086,6 +1086,10 @@ private fun dateLabel(ctx: Context, fmt: SimpleDateFormat, date: LocalDate): Str
 private fun weekLabel(start: LocalDate, end: LocalDate): String =
     if (start == end) start.dayOfMonth.toString()
     else "${start.dayOfMonth}–${end.dayOfMonth}"
+
+private val ROMAN_MONTHS = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
+
+private fun romanMonth(month: Int): String = ROMAN_MONTHS[month - 1]
 
 private fun weekdayShortLabels(firstDow: DayOfWeek): List<String> {
     val calDay = (firstDow.value % 7) + 1
