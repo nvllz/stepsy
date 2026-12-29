@@ -157,6 +157,13 @@ internal class MotionService : Service() {
         handleStepUpdate(delayedTrigger = true)
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (isRunning && ::handler.isInitialized) {
+            handler.post { updateAllWidgets() }
+        }
+    }
+
     private fun handleEvent(value: Int, eventTimestamp: Long) {
         if (!isCountingPaused) {
 

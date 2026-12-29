@@ -3,6 +3,7 @@ package com.nvllz.stepsy.util
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import com.nvllz.stepsy.ui.WidgetCompactProvider
@@ -15,13 +16,16 @@ object WidgetManager {
     private var isUpdateQueued = false
     private var lastRenderedSteps: Int? = null
     private var lastRenderedGoal: Int? = null
+    private var lastRenderedNightMode: Int? = null
 
     fun updateAllWidgets(context: Context, steps: Int? = null, immediate: Boolean = false) {
 
         val stepsToUse = steps ?: AppPreferences.steps
         val goal = AppPreferences.dailyGoalTarget
+        val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
 
-        if (stepsToUse == lastRenderedSteps && goal == lastRenderedGoal) return
+        if (stepsToUse == lastRenderedSteps && goal == lastRenderedGoal &&
+            nightMode == lastRenderedNightMode) return
 
         if (immediate) {
             performWidgetUpdates(context, stepsToUse, goal)
@@ -41,6 +45,7 @@ object WidgetManager {
     private fun performWidgetUpdates(context: Context, steps: Int, goal: Int) {
         lastRenderedSteps = steps
         lastRenderedGoal = goal
+        lastRenderedNightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         val appWidgetManager = AppWidgetManager.getInstance(context)
 
         appWidgetManager.getAppWidgetIds(
