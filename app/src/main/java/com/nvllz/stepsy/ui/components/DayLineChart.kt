@@ -108,9 +108,10 @@ fun DayLineChart(
     }
 
     val onSurface = MaterialTheme.colorScheme.onSurface
+    val accent = StepsyTheme.colors.accent
     val axisGray = Color(0xFF888888)
     val pillBase = StepsyTheme.colors.background
-    val pillOverlay = StepsyTheme.colors.muted
+    val pillOverlay = StepsyTheme.colors.card
     val targetMax = maxOf(1f, goal.toFloat(), total.toFloat(), peak) * 1.05f
     val shot = remember {
         val to = lineFracs(xs, ys, adjustments, targetMax)
@@ -167,7 +168,7 @@ fun DayLineChart(
     val hourStyle = TextStyle(color = onSurface, fontSize = 12.sp, fontFamily = Chivo)
     val hourFutureStyle = hourStyle.copy(color = onSurface.copy(alpha = 0.7f))
     val adjustedStyle = hourStyle.copy(color = onSurface.copy(alpha = 0.65f))
-    val pillOutline = onSurface.copy(alpha = 0.16f)
+    val pillOutline = accent.copy(alpha = 0.16f)
     val measurer = rememberTextMeasurer()
 
     Column(modifier) {
@@ -248,7 +249,7 @@ fun DayLineChart(
                 if (a > 0) {
                     val y = base - (s.goal * k).coerceIn(0f, 1f) * span
                     drawLine(
-                        axisGray.copy(alpha = 0.4f * a), Offset(0f, y), Offset(size.width, y), 1.dp.toPx(),
+                        accent.copy(alpha = 0.5f * a), Offset(0f, y), Offset(size.width, y), 1.dp.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(24f, 12f)),
                     )
                 }
@@ -282,7 +283,7 @@ fun DayLineChart(
                 val bandFrom = xFor((selHour * 60).toFloat())
                 val bandTo = xFor((selHour * 60 + 60).toFloat())
                 drawRect(
-                    onSurface.copy(alpha = 0.07f),
+                    accent.copy(alpha = 0.09f),
                     topLeft = Offset(bandFrom, top),
                     size = Size(bandTo - bandFrom, base - top),
                 )
@@ -296,7 +297,7 @@ fun DayLineChart(
 
             if (partial && startMinute > 0) {
                 drawRect(
-                    onSurface.copy(alpha = 0.05f),
+                    accent.copy(alpha = 0.06f),
                     topLeft = Offset(0f, top),
                     size = Size(xFor(startMinute.toFloat()), base - top),
                 )
@@ -311,7 +312,7 @@ fun DayLineChart(
                         if (i == 0) linePath.moveTo(x, y) else linePath.lineTo(x, y)
                     }
                     drawPath(
-                        linePath, onSurface,
+                        linePath, accent,
                         style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                     )
                 }
@@ -319,7 +320,7 @@ fun DayLineChart(
                 for (k in s.ringX.indices) {
                     val f = s.ringFrom[k] + (s.ringTo[k] - s.ringFrom[k]) * m
                     drawCircle(
-                        onSurface.copy(alpha = 0.75f), 3.dp.toPx(),
+                        accent.copy(alpha = 0.75f), 3.dp.toPx(),
                         Offset(xFor(s.ringX[k]), base - f * span),
                         style = Stroke(1.5.dp.toPx()),
                     )
@@ -453,15 +454,16 @@ fun DayBarChart(
     var selectedHour by remember(resetKey) { mutableStateOf<Int?>(null) }
 
     val onSurface = MaterialTheme.colorScheme.onSurface
+    val accent = StepsyTheme.colors.accent
     val axisGray = Color(0xFF888888)
     val pillBase = StepsyTheme.colors.background
-    val pillOverlay = StepsyTheme.colors.muted
-    val barColor = onSurface.copy(alpha = 0.35f)
+    val pillOverlay = StepsyTheme.colors.card
+    val barColor = accent.copy(alpha = 0.35f)
     val tickStyle = TextStyle(color = axisGray, fontSize = 11.sp, fontFamily = Chivo)
     val hourStyle = TextStyle(color = onSurface, fontSize = 12.sp, fontFamily = Chivo)
     val hourFutureStyle = hourStyle.copy(color = onSurface.copy(alpha = 0.7f))
     val adjustedStyle = hourStyle.copy(color = onSurface.copy(alpha = 0.65f))
-    val pillOutline = onSurface.copy(alpha = 0.16f)
+    val pillOutline = accent.copy(alpha = 0.16f)
     val hintStyle = tickStyle.copy(color = tickStyle.color.copy(alpha = 0.55f))
     val measurer = rememberTextMeasurer()
 
@@ -552,14 +554,14 @@ fun DayBarChart(
         val selHour = selectedHour
         currentHour?.takeIf { it in 0..23 }?.let { hour ->
             drawRect(
-                onSurface.copy(alpha = 0.04f),
+                accent.copy(alpha = 0.06f),
                 topLeft = Offset(slot * hour, top),
                 size = Size(slot, base - top),
             )
         }
         if (selHour != null) {
             drawRect(
-                onSurface.copy(alpha = 0.07f),
+                accent.copy(alpha = 0.10f),
                 topLeft = Offset(slot * selHour, top),
                 size = Size(slot, base - top),
             )
@@ -569,7 +571,7 @@ fun DayBarChart(
         for (i in 0 until 24) {
             val height = (animated[i].value * (base - top) * growValue).coerceIn(0f, base - top)
             if (height > 1f) {
-                val color = if (selHour == i) onSurface else barColor
+                val color = if (selHour == i) accent else barColor
                 val left = slot * i + (slot - barWidth) / 2f
                 drawRoundRect(
                     color,

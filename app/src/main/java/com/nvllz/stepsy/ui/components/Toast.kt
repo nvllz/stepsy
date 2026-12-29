@@ -32,10 +32,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -122,6 +126,8 @@ private fun ToastPill(message: ToastMessage, onClick: () -> Unit, maxWidth: Dp =
         ToastKind.ERROR -> R.drawable.ic_toast_error to MaterialTheme.colorScheme.error
         ToastKind.INFO -> R.drawable.ic_info to StepsyTheme.colors.accent
     }
+    val ink = if (tint.luminance() > 0.19f) Color(0xFF121212) else Color.White
+    val outline = lerp(tint, Color.Black, 0.30f)
     val shape = RoundedCornerShape(24.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -130,8 +136,8 @@ private fun ToastPill(message: ToastMessage, onClick: () -> Unit, maxWidth: Dp =
             .widthIn(max = maxWidth)
             .shadow(6.dp, shape)
             .shadow(20.dp, shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer, shape)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), shape)
+            .background(tint, shape)
+            .border(1.dp, outline, shape)
             .clickable(onClick = onClick)
             .semantics { liveRegion = LiveRegionMode.Polite }
             .padding(start = 14.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
@@ -139,11 +145,11 @@ private fun ToastPill(message: ToastMessage, onClick: () -> Unit, maxWidth: Dp =
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            tint = tint,
+            tint = ink,
             modifier = Modifier
                 .padding(end = 10.dp)
                 .size(20.dp),
         )
-        Text(message.text, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+        Text(message.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = ink)
     }
 }

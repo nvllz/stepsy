@@ -53,7 +53,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -83,7 +82,6 @@ import com.nvllz.stepsy.ui.components.SectionLabel
 import com.nvllz.stepsy.ui.components.StatPill
 import com.nvllz.stepsy.ui.components.StepsyDialog
 import com.nvllz.stepsy.ui.components.ToastKind
-import com.nvllz.stepsy.ui.components.pillColor
 import com.nvllz.stepsy.ui.theme.Chivo
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AchievementsCacheUtil
@@ -402,16 +400,15 @@ private val ROMAN_RANKS = listOf("I", "II", "III")
 @Composable
 private fun TopDayRow(index: Int, steps: Int, distance: String, date: String, fraction: Float) {
     val c = StepsyTheme.colors
-    val cs = MaterialTheme.colorScheme
     val first = index == 0
     val rank = ROMAN_RANKS.getOrNull(index) ?: (index + 1).toString()
     val rankBackground = when (index) {
-        0 -> cs.onSurface
-        1 -> cs.onSurface.copy(alpha = 0.13f)
-        else -> cs.onSurface.copy(alpha = 0.08f)
+        0 -> c.accent
+        1 -> c.accent.copy(alpha = 0.22f)
+        else -> c.accent.copy(alpha = 0.12f)
     }
-    val rankColor = if (first) c.background else c.accent
-    val track = cs.onSurface.copy(alpha = 0.08f)
+    val rankColor = if (first) c.onAccent else c.accent
+    val track = c.muted
     val grow = remember { Animatable(0f) }
     LaunchedEffect(fraction) {
         grow.animateTo(fraction, tween(700, delayMillis = index * 120, easing = EaseOutCubic))
@@ -471,7 +468,7 @@ private fun TopDayRow(index: Int, steps: Int, distance: String, date: String, fr
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(track, cornerRadius = r)
                 drawRoundRect(
-                    if (first) c.goal else c.goal.copy(alpha = 0.55f),
+                    if (first) c.accent else c.accent.copy(alpha = 0.55f),
                     size = Size(size.width * grow.value, size.height), cornerRadius = r,
                 )
             },
@@ -509,17 +506,15 @@ private fun RecordsHero(total: Int, avg: Int, firstDate: String?, date: (String)
             modifier = Modifier.offset(y = (-2).dp),
         )
         Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val steel = colorResource(R.color.colorDistance)
-            val sage = colorResource(R.color.colorStepsDay)
             StatPill(
                 R.drawable.ic_distance, total,
                 { st -> ctx.getString(R.string.distance_today, Util.stepsToDistance(st), unit) },
-                pillColor(steel, 1f),
+                StepsyTheme.colors.accent,
             )
             StatPill(
                 R.drawable.ic_steps, avg,
                 { st -> ctx.getString(R.string.avg_per_day_pill, Util.formatSteps(st)) },
-                pillColor(sage, 1f),
+                StepsyTheme.colors.accent,
             )
         }
     }
@@ -599,8 +594,12 @@ private fun MilestoneTile(
     modifier: Modifier = Modifier, onClick: () -> Unit,
 ) {
     val c = StepsyTheme.colors
-    val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(tileRadius)
+    val outline = when {
+        m.isNew -> Modifier.border(2.dp, c.accent, shape)
+        c.outlined -> Modifier.border(1.dp, c.cardOutline, shape)
+        else -> Modifier
+    }
     Box(
         modifier.height(80.dp).graphicsLayer {
             val t = ((reveal() - minOf(index, 7) * 0.07f) / 0.51f).coerceIn(0f, 1f)
@@ -613,8 +612,8 @@ private fun MilestoneTile(
         Column(
             Modifier.fillMaxSize()
                 .clip(shape)
-                .background(cs.onSurface.copy(alpha = 0.06f))
-                .then(if (m.isNew) Modifier.border(2.dp, cs.primary, shape) else Modifier)
+                .background(c.card)
+                .then(outline)
                 .clickable(onClick = onClick)
                 .padding(top = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -627,7 +626,7 @@ private fun MilestoneTile(
             Box(
                 Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp)
                     .size(13.5.dp).clip(CircleShape).background(c.special)
-                    .border(1.5.dp, cs.onSurface.copy(alpha = 0.06f), CircleShape),
+                    .border(1.5.dp, c.background, CircleShape),
             )
         }
     }
@@ -655,13 +654,12 @@ private fun MilestoneShelf(items: List<MilestoneAchievement>, label: (Long) -> S
 @Composable
 private fun NextMilestone(total: Int, next: Long, prev: Long, targetLabel: String) {
     val c = StepsyTheme.colors
-    val cs = MaterialTheme.colorScheme
     val ctx = LocalContext.current
     var armed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { armed = true }
     val left = (next - total).toInt()
     val progress = ((total - prev).toFloat() / (next - prev)).coerceIn(0f, 1f)
-    val dash = cs.onSurface.copy(alpha = 0.3f)
+    val dash = c.accent.copy(alpha = 0.3f)
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -694,7 +692,7 @@ private fun NextMilestone(total: Int, next: Long, prev: Long, targetLabel: Strin
         ) {
             Icon(
                 painterResource(R.drawable.ic_award_star), null,
-                Modifier.size(26.dp), tint = cs.onSurface.copy(alpha = 0.4f),
+                Modifier.size(26.dp), tint = c.accent.copy(alpha = 0.55f),
             )
             Text(
                 targetLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.accent,
@@ -707,15 +705,19 @@ private fun NextMilestone(total: Int, next: Long, prev: Long, targetLabel: Strin
 @Composable
 private fun DialogBadge(m: MilestoneAchievement, pop: () -> Float) {
     val c = StepsyTheme.colors
-    val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(28.dp)
     val pulse = if (m.isNew) rememberNewPulse() else null
+    val outline = when {
+        m.isNew -> Modifier.border(2.dp, c.accent, shape)
+        c.outlined -> Modifier.border(1.dp, c.cardOutline, shape)
+        else -> Modifier
+    }
     Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(88.dp)
-                .then(if (pulse != null) Modifier.newHalo(c.goal, pulse, 28.dp) else Modifier)
-                .clip(shape).background(cs.onSurface.copy(alpha = 0.06f))
-                .then(if (m.isNew) Modifier.border(2.dp, cs.primary, shape) else Modifier),
+                .then(if (pulse != null) Modifier.newHalo(c.accent, pulse, 28.dp) else Modifier)
+                .clip(shape).background(c.card)
+                .then(outline),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -795,6 +797,7 @@ private fun BellButton(enabled: Boolean, blocked: Boolean, onToggle: (Boolean) -
                             rotationZ = if (state) swing.value else 0f
                         }
                         .alpha(if (state) 1f else 0.35f),
+                    tint = StepsyTheme.colors.accent,
                 )
             }
         }

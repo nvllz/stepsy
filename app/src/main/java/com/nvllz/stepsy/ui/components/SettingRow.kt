@@ -1,6 +1,7 @@
 package com.nvllz.stepsy.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,9 +42,13 @@ import com.nvllz.stepsy.ui.theme.StepsyTheme
 
 @Composable
 fun SettingGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val c = StepsyTheme.colors
+    val shape = RoundedCornerShape(24.dp)
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(StepsyTheme.colors.muted).padding(vertical = 4.dp),
+        modifier.fillMaxWidth().clip(shape)
+            .background(c.card)
+            .then(if (c.outlined) Modifier.border(1.dp, c.cardOutline, shape) else Modifier)
+            .padding(vertical = 4.dp),
         content = content,
     )
 }
@@ -66,6 +71,7 @@ fun SettingRow(
     role: Role = Role.Button,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    iconContent: (@Composable () -> Unit)? = null,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     Row(
@@ -76,8 +82,11 @@ fun SettingRow(
             .heightIn(min = 30.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Icon(painterResource(icon), null, tint = ink, modifier = Modifier.size(24.dp))
+        if (iconContent != null) {
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { iconContent() }
+            Spacer(Modifier.width(16.dp))
+        } else if (icon != null) {
+            Icon(painterResource(icon), null, tint = StepsyTheme.colors.accent, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(16.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -129,9 +138,7 @@ fun SwitchSetting(
         role = Role.Switch,
         onClick = { onCheckedChange(!checked) },
         trailing = {
-            val dark = StepsyTheme.dark
-            val scheme = MaterialTheme.colorScheme
-            val checkedThumb = if (dark) scheme.primary else scheme.onPrimary
+            val c = StepsyTheme.colors
             Switch(
                 checked = checked,
                 onCheckedChange = null,
@@ -141,7 +148,7 @@ fun SwitchSetting(
                         Icon(
                             painterResource(R.drawable.ic_check),
                             contentDescription = null,
-                            tint = if (dark) scheme.onPrimary else scheme.primary,
+                            tint = c.accent,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -149,17 +156,17 @@ fun SwitchSetting(
                     null
                 },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = checkedThumb,
-                    checkedTrackColor = if (dark) scheme.onSurface else scheme.primary,
+                    checkedThumbColor = c.onAccent,
+                    checkedTrackColor = c.accentBright,
                     checkedBorderColor = Color.Transparent,
-                    uncheckedThumbColor = StepsyTheme.colors.accent,
-                    uncheckedTrackColor = scheme.onSurface.copy(alpha = 0.08f),
-                    uncheckedBorderColor = scheme.onSurface.copy(alpha = 0.25f),
-                    disabledCheckedThumbColor = checkedThumb.copy(alpha = 0.5f),
-                    disabledCheckedTrackColor = (if (dark) scheme.onSurface else scheme.primary).copy(alpha = 0.4f),
-                    disabledUncheckedThumbColor = StepsyTheme.colors.accent.copy(alpha = 0.4f),
-                    disabledUncheckedTrackColor = scheme.onSurface.copy(alpha = 0.05f),
-                    disabledUncheckedBorderColor = scheme.onSurface.copy(alpha = 0.15f),
+                    uncheckedThumbColor = c.accent,
+                    uncheckedTrackColor = c.muted,
+                    uncheckedBorderColor = c.accent.copy(alpha = 0.25f),
+                    disabledCheckedThumbColor = c.onAccent.copy(alpha = 0.5f),
+                    disabledCheckedTrackColor = c.accentBright.copy(alpha = 0.4f),
+                    disabledUncheckedThumbColor = c.accent.copy(alpha = 0.4f),
+                    disabledUncheckedTrackColor = c.accent.copy(alpha = 0.04f),
+                    disabledUncheckedBorderColor = c.accent.copy(alpha = 0.15f),
                 ),
             )
         },

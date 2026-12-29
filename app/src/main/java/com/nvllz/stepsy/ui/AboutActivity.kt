@@ -13,8 +13,11 @@ internal class AboutActivity : AppCompatActivity() {
         Util.applyTheme(AppPreferences.theme)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val accentColor = AppPreferences.accentColor
+        val tintBackground = AppPreferences.tintBackground
+        val tintMode = AppPreferences.tintMode
         setContent {
-            StepsyTheme {
+            StepsyTheme(accentKey = accentColor, tintBackground = tintBackground, tintMode = tintMode) {
                 AboutScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
             }
         }

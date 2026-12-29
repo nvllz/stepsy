@@ -194,6 +194,13 @@
     <string name="preference_system">النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
+    <string name="interface_title">الواجهة</string>
+    <string name="accent_color">لون التمييز</string>
+    <string name="accent_tint_background_title">تلوين الخلفية بلون التمييز</string>
+    <string name="accent_tint_mode_title">نمط الأسطح</string>
+    <string name="accent_tint_mode_filled">ممتلئ</string>
+    <string name="accent_tint_mode_outlined">بإطار</string>
+    <string name="accent_tint_mode_minimal">بسيط</string>
     <string name="hourly_breakdown_title">التفصيل الساعي</string>
     <string name="hourly_breakdown_summary">اعرف كيف تتوزع خطواتك على مدار اليوم. عطّل الخيار لإخفاء المخطط الساعي.</string>
     <string name="hourly_off_confirm_title">إيقاف التفصيل الساعي؟</string>

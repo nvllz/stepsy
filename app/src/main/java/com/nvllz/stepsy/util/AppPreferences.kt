@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
+import com.nvllz.stepsy.ui.theme.TintMode
 import com.nvllz.stepsy.util.Util.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -26,6 +27,9 @@ object AppPreferences {
         val STEPS                                = intPreferencesKey("STEPS")
         val DATE                                 = stringPreferencesKey("DATE")
         val THEME                                = stringPreferencesKey("theme")
+        val ACCENT_COLOR                         = stringPreferencesKey("accent_color")
+        val TINT_BACKGROUND                      = booleanPreferencesKey("tint_background")
+        val TINT_MODE                            = stringPreferencesKey("tint_mode")
         val HEIGHT                               = stringPreferencesKey("height")
         val WEIGHT                               = stringPreferencesKey("weight")
         val STEP_LENGTH                          = floatPreferencesKey("step_length")
@@ -138,6 +142,27 @@ object AppPreferences {
     var theme: String
         get() = runBlocking { themeFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.THEME] = value } }
+
+    fun accentColorFlow(): Flow<String> =
+        dataStore.data.map { it[PreferenceKeys.ACCENT_COLOR] ?: "default" }
+
+    var accentColor: String
+        get() = runBlocking { accentColorFlow().first() }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.ACCENT_COLOR] = value } }
+
+    fun tintBackgroundFlow(): Flow<Boolean> =
+        dataStore.data.map { it[PreferenceKeys.TINT_BACKGROUND] ?: false }
+
+    var tintBackground: Boolean
+        get() = runBlocking { tintBackgroundFlow().first() }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.TINT_BACKGROUND] = value } }
+
+    fun tintModeFlow(): Flow<TintMode> =
+        dataStore.data.map { TintMode.fromKey(it[PreferenceKeys.TINT_MODE]) }
+
+    var tintMode: TintMode
+        get() = runBlocking { tintModeFlow().first() }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.TINT_MODE] = value.key } }
 
     fun heightFlow(): Flow<Int> = dataStore.data.map { it[PreferenceKeys.HEIGHT]?.toIntOrNull() ?: 180 }
 

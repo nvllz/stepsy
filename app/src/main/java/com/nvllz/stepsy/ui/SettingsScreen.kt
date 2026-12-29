@@ -3,9 +3,17 @@ package com.nvllz.stepsy.ui
 import android.content.Context
 import android.content.Intent
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,10 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -33,12 +39,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -55,6 +61,9 @@ import com.nvllz.stepsy.service.MotionService
 import com.nvllz.stepsy.service.isPlayServicesAvailable
 import com.nvllz.stepsy.ui.components.ChoiceDialog
 import com.nvllz.stepsy.ui.components.LocalToast
+import com.nvllz.stepsy.ui.components.checkboxColors
+import com.nvllz.stepsy.ui.components.fieldColors
+import com.nvllz.stepsy.ui.components.fieldOutline
 import com.nvllz.stepsy.ui.components.MessageDialog
 import com.nvllz.stepsy.ui.components.NumberFieldDialog
 import com.nvllz.stepsy.ui.components.PillSelector
@@ -160,6 +169,8 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     var activeDialog by remember { mutableStateOf<SettingsDialogState?>(null) }
     val toast = LocalToast.current
+    var showAccentSettings by rememberSaveable { mutableStateOf(false) }
+    val settingsScroll = rememberScrollState()
 
     val pushHourlyService: (Boolean) -> Unit = { clear ->
         ctx.startService(Intent(ctx, MotionService::class.java).apply {
@@ -168,213 +179,232 @@ fun SettingsScreen(onBack: () -> Unit) {
         })
     }
 
-    Column(
-        Modifier.fillMaxSize().background(StepsyTheme.colors.background).statusBarsPadding(),
-    ) {
-        ScreenHeader(stringResource(R.string.settings), onBack)
-
+    Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Modifier.fillMaxSize().background(StepsyTheme.colors.background).statusBarsPadding(),
         ) {
-            SetupGapsCard()
+            ScreenHeader(stringResource(R.string.settings), onBack)
 
-            SectionLabel(stringResource(R.string.header_personal_data))
+            Column(
+                Modifier.weight(1f).verticalScroll(settingsScroll).padding(horizontal = 16.dp),
+            ) {
+                SetupGapsCard()
 
-            SettingGroup {
-                SettingRow(
-                    title = stringResource(R.string.pref_height),
-                    summary = heightSummary,
-                    icon = R.drawable.ic_height,
-                    onClick = {
-                        activeDialog = if (imperial) SettingsDialogState.HeightImperial
-                        else SettingsDialogState.HeightMetric
-                    },
-                )
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.pref_step_length),
-                    summary = stepLengthSummary,
-                    icon = R.drawable.ic_step_length,
-                    onClick = { activeDialog = SettingsDialogState.StepLength },
-                )
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.pref_weight),
-                    summary = weightSummary,
-                    icon = R.drawable.ic_weight,
-                    onClick = { activeDialog = SettingsDialogState.Weight },
-                )
-            }
-
-            SectionLabel(stringResource(R.string.header_general))
-
-            SettingGroup {
-                SwitchSetting(
-                    title = stringResource(R.string.pref_vehicle_filter_title),
-                    summary = stringResource(
-                        when {
-                            !fullBuild -> R.string.pref_vehicle_filter_summary_foss
-                            !hasPlayServices -> R.string.vehicle_filter_unavailable
-                            else -> R.string.pref_vehicle_filter_summary
-                        },
-                    ),
-                    icon = R.drawable.ic_car,
-                    enabled = hasPlayServices,
-                    checked = hasPlayServices && storedVehicleFilter,
-                    onCheckedChange = { on ->
-                        scope.launch {
-                            AppPreferences.dataStore.edit { prefs ->
-                                prefs[AppPreferences.PreferenceKeys.VEHICLE_FILTER_ENABLED] = on
-                            }
-                        }
-                    },
-                )
-
-                SettingDivider()
-
-                SwitchSetting(
-                    title = stringResource(R.string.hourly_breakdown_title),
-                    summary = stringResource(R.string.hourly_breakdown_summary),
-                    icon = R.drawable.ic_clock_breakdown,
-                    checked = storedHourlyBreakdown,
-                    onCheckedChange = { on ->
-                        if (on) {
-                            scope.launch {
-                                AppPreferences.dataStore.edit { prefs ->
-                                    prefs[AppPreferences.PreferenceKeys.HOURLY_BREAKDOWN] = true
-                                }
-                                pushHourlyService(false)
-                            }
-                        } else {
-                            activeDialog = SettingsDialogState.HourlyOff
-                        }
-                    },
-                )
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.unit_system),
-                    summary = unitSummary,
-                    icon = R.drawable.ic_unit,
-                    onClick = { activeDialog = SettingsDialogState.UnitSystem },
-                )
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.day_start_title),
-                    summary = dayStartSummary,
-                    icon = R.drawable.ic_clock,
-                    onClick = { activeDialog = SettingsDialogState.DayStartHour },
-                )
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.date_format),
-                    summary = storedDateFormat,
-                    icon = R.drawable.ic_dateformat,
-                    onClick = { activeDialog = SettingsDialogState.DateFormat },
-                )
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.first_day_of_the_week),
-                    summary = firstDaySummary,
-                    icon = R.drawable.ic_firstday,
-                    onClick = { activeDialog = SettingsDialogState.FirstDayOfWeek },
-                )
-            }
-
-            SectionLabel(stringResource(R.string.header_appearance))
-
-            SettingGroup {
-                SettingRow(
-                    title = stringResource(R.string.app_language),
-                    summary = languageSummary,
-                    icon = R.drawable.ic_language,
-                    onClick = { activeDialog = SettingsDialogState.Language },
-                )
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.theme),
-                    summary = themeSummary,
-                    icon = R.drawable.ic_theme,
-                    onClick = null,
-                    trailing = {},
-                )
-                PillSelector(
-                    options = themeOptions,
-                    selected = storedTheme,
-                    onSelect = { chosen ->
-                        scope.launch {
-                            AppPreferences.dataStore.edit { prefs ->
-                                prefs[AppPreferences.PreferenceKeys.THEME] = chosen
-                            }
-                        }
-                    },
-                    iconOf = { value ->
-                        when (value) {
-                            "system" -> R.drawable.ic_theme
-                            "light" -> R.drawable.ic_theme_light
-                            "dark" -> R.drawable.ic_theme_dark
-                            else -> null
-                        }
-                    },
-                    chipPadding = PaddingValues(horizontal = 28.dp, vertical = 7.dp),
-                    modifier = Modifier.padding(start = 56.dp, end = 20.dp, top = 12.dp, bottom = 10.dp),
-                )
-            }
-
-            SectionLabel(stringResource(R.string.header_data))
-
-            SettingGroup {
-                SettingRow(
-                    title = stringResource(R.string.header_data_backup),
-                    summary = stringResource(R.string.pref_backup_summary),
-                    icon = R.drawable.ic_backup,
-                    onClick = { ctx.startActivity(Intent(ctx, BackupActivity::class.java)) },
-                )
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.restore_hints_title),
-                    summary = stringResource(R.string.restore_hints_summary),
-                    icon = R.drawable.ic_bulb,
-                    onClick = { activeDialog = SettingsDialogState.RestoreHints },
-                )
-            }
-
-            if (BuildConfig.DEBUG) {
-                SectionLabel(stringResource(R.string.debug_section))
+                SectionLabel(stringResource(R.string.header_personal_data))
 
                 SettingGroup {
                     SettingRow(
-                        title = stringResource(R.string.mock_data_title),
-                        icon = R.drawable.ic_import,
-                        onClick = { activeDialog = SettingsDialogState.MockData },
+                        title = stringResource(R.string.pref_height),
+                        summary = heightSummary,
+                        icon = R.drawable.ic_height,
+                        onClick = {
+                            activeDialog = if (imperial) SettingsDialogState.HeightImperial
+                            else SettingsDialogState.HeightMetric
+                        },
                     )
 
                     SettingDivider()
 
                     SettingRow(
-                        title = stringResource(R.string.clear_data_title),
-                        icon = R.drawable.ic_x,
-                        onClick = { activeDialog = SettingsDialogState.ClearData },
+                        title = stringResource(R.string.pref_step_length),
+                        summary = stepLengthSummary,
+                        icon = R.drawable.ic_step_length,
+                        onClick = { activeDialog = SettingsDialogState.StepLength },
+                    )
+
+                    SettingDivider()
+
+                    SettingRow(
+                        title = stringResource(R.string.pref_weight),
+                        summary = weightSummary,
+                        icon = R.drawable.ic_weight,
+                        onClick = { activeDialog = SettingsDialogState.Weight },
                     )
                 }
-            }
 
-            Spacer(Modifier.navigationBarsPadding().height(24.dp))
+                SectionLabel(stringResource(R.string.header_general))
+
+                SettingGroup {
+                    SwitchSetting(
+                        title = stringResource(R.string.pref_vehicle_filter_title),
+                        summary = stringResource(
+                            when {
+                                !fullBuild -> R.string.pref_vehicle_filter_summary_foss
+                                !hasPlayServices -> R.string.vehicle_filter_unavailable
+                                else -> R.string.pref_vehicle_filter_summary
+                            },
+                        ),
+                        icon = R.drawable.ic_car,
+                        enabled = hasPlayServices,
+                        checked = hasPlayServices && storedVehicleFilter,
+                        onCheckedChange = { on ->
+                            scope.launch {
+                                AppPreferences.dataStore.edit { prefs ->
+                                    prefs[AppPreferences.PreferenceKeys.VEHICLE_FILTER_ENABLED] = on
+                                }
+                            }
+                        },
+                    )
+
+                    SettingDivider()
+
+                    SwitchSetting(
+                        title = stringResource(R.string.hourly_breakdown_title),
+                        summary = stringResource(R.string.hourly_breakdown_summary),
+                        icon = R.drawable.ic_clock_breakdown,
+                        checked = storedHourlyBreakdown,
+                        onCheckedChange = { on ->
+                            if (on) {
+                                scope.launch {
+                                    AppPreferences.dataStore.edit { prefs ->
+                                        prefs[AppPreferences.PreferenceKeys.HOURLY_BREAKDOWN] = true
+                                    }
+                                    pushHourlyService(false)
+                                }
+                            } else {
+                                activeDialog = SettingsDialogState.HourlyOff
+                            }
+                        },
+                    )
+
+                    SettingDivider()
+
+                    SettingRow(
+                        title = stringResource(R.string.unit_system),
+                        summary = unitSummary,
+                        icon = R.drawable.ic_unit,
+                        onClick = { activeDialog = SettingsDialogState.UnitSystem },
+                    )
+
+                    SettingDivider()
+
+                    SettingRow(
+                        title = stringResource(R.string.day_start_title),
+                        summary = dayStartSummary,
+                        icon = R.drawable.ic_clock,
+                        onClick = { activeDialog = SettingsDialogState.DayStartHour },
+                    )
+
+                    SettingDivider()
+
+                    SettingRow(
+                        title = stringResource(R.string.date_format),
+                        summary = storedDateFormat,
+                        icon = R.drawable.ic_dateformat,
+                        onClick = { activeDialog = SettingsDialogState.DateFormat },
+                    )
+
+                    SettingDivider()
+
+                    SettingRow(
+                        title = stringResource(R.string.first_day_of_the_week),
+                        summary = firstDaySummary,
+                        icon = R.drawable.ic_firstday,
+                        onClick = { activeDialog = SettingsDialogState.FirstDayOfWeek },
+                    )
+                }
+
+                SectionLabel(stringResource(R.string.header_appearance))
+
+                SettingGroup {
+                    SettingRow(
+                        title = stringResource(R.string.app_language),
+                        summary = languageSummary,
+                        icon = R.drawable.ic_language,
+                        onClick = { activeDialog = SettingsDialogState.Language },
+                    )
+
+                    SettingDivider()
+
+                    SettingRow(
+                        title = stringResource(R.string.theme),
+                        summary = themeSummary,
+                        icon = R.drawable.ic_theme,
+                        onClick = null,
+                        trailing = {},
+                    )
+                    PillSelector(
+                        options = themeOptions,
+                        selected = storedTheme,
+                        onSelect = { chosen ->
+                            scope.launch {
+                                AppPreferences.dataStore.edit { prefs ->
+                                    prefs[AppPreferences.PreferenceKeys.THEME] = chosen
+                                }
+                            }
+                        },
+                        iconOf = { value ->
+                            when (value) {
+                                "system" -> R.drawable.ic_theme
+                                "light" -> R.drawable.ic_theme_light
+                                "dark" -> R.drawable.ic_theme_dark
+                                else -> null
+                            }
+                        },
+                        chipPadding = PaddingValues(horizontal = 28.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(start = 56.dp, end = 20.dp, top = 12.dp, bottom = 10.dp),
+                    )
+
+                    SettingDivider()
+
+                    SettingRow(
+                        title = stringResource(R.string.interface_title),
+                        icon = R.drawable.ic_palette,
+                        onClick = { showAccentSettings = true },
+                    )
+                }
+
+                SectionLabel(stringResource(R.string.header_data))
+
+                SettingGroup {
+                    SettingRow(
+                        title = stringResource(R.string.header_data_backup),
+                        summary = stringResource(R.string.pref_backup_summary),
+                        icon = R.drawable.ic_backup,
+                        onClick = { ctx.startActivity(Intent(ctx, BackupActivity::class.java)) },
+                    )
+
+                    SettingDivider()
+
+                    SettingRow(
+                        title = stringResource(R.string.restore_hints_title),
+                        summary = stringResource(R.string.restore_hints_summary),
+                        icon = R.drawable.ic_bulb,
+                        onClick = { activeDialog = SettingsDialogState.RestoreHints },
+                    )
+                }
+
+                if (BuildConfig.DEBUG) {
+                    SectionLabel(stringResource(R.string.debug_section))
+
+                    SettingGroup {
+                        SettingRow(
+                            title = stringResource(R.string.mock_data_title),
+                            icon = R.drawable.ic_import,
+                            onClick = { activeDialog = SettingsDialogState.MockData },
+                        )
+
+                        SettingDivider()
+
+                        SettingRow(
+                            title = stringResource(R.string.clear_data_title),
+                            icon = R.drawable.ic_x,
+                            onClick = { activeDialog = SettingsDialogState.ClearData },
+                        )
+                    }
+                }
+
+                Spacer(Modifier.navigationBarsPadding().height(24.dp))
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showAccentSettings,
+            modifier = Modifier.fillMaxSize(),
+            enter = slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
+            exit = slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(180)),
+        ) {
+            AccentSettingsScreen(onBack = { showAccentSettings = false })
         }
     }
 
@@ -608,6 +638,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     Checkbox(
                         checked = clearHourlyData,
                         onCheckedChange = { clearHourlyData = it },
+                        colors = checkboxColors(),
                     )
                     Text(stringResource(R.string.hourly_off_confirm_clear_data))
                 }
@@ -841,6 +872,7 @@ private fun NumberField(
         if (focusOnMount) focus.requestFocus()
     }
     var text by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val shape = RoundedCornerShape(16.dp)
     TextField(
         value = text,
         onValueChange = { next ->
@@ -850,16 +882,10 @@ private fun NumberField(
         },
         suffix = suffix?.let { { Text(it, color = StepsyTheme.colors.accent) } },
         singleLine = true,
-        shape = RoundedCornerShape(16.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = StepsyTheme.colors.muted,
-            unfocusedContainerColor = StepsyTheme.colors.muted,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = MaterialTheme.colorScheme.onSurface,
-        ),
+        shape = shape,
+        colors = fieldColors(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = modifier.then(if (focusOnMount) Modifier.focusRequester(focus) else Modifier),
+        modifier = modifier.fieldOutline(shape).then(if (focusOnMount) Modifier.focusRequester(focus) else Modifier),
     )
 }
 

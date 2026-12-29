@@ -182,6 +182,13 @@
     <string name="preference_system">Системная</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Темная</string>
+    <string name="interface_title">Интерфейс</string>
+    <string name="accent_color">Акцентный цвет</string>
+    <string name="accent_tint_background_title">Окрашивать фон в акцентный цвет</string>
+    <string name="accent_tint_mode_title">Стиль поверхностей</string>
+    <string name="accent_tint_mode_filled">С заливкой</string>
+    <string name="accent_tint_mode_outlined">С контуром</string>
+    <string name="accent_tint_mode_minimal">Минималистичный</string>
     <string name="hourly_breakdown_title">Разбивка по часам</string>
     <string name="hourly_breakdown_summary">Посмотрите, как шаги распределяются в течение дня. Отключите, чтобы скрыть почасовой график.</string>
     <string name="hourly_off_confirm_title">Отключить разбивку по часам?</string>

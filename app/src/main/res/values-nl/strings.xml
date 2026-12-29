@@ -170,6 +170,13 @@
     <string name="preference_system">Systeeminstelling</string>
     <string name="theme_light">Licht</string>
     <string name="theme_dark">Donker</string>
+    <string name="interface_title">Interface</string>
+    <string name="accent_color">Accentkleur</string>
+    <string name="accent_tint_background_title">Achtergrond tinten met accentkleur</string>
+    <string name="accent_tint_mode_title">Oppervlakstijl</string>
+    <string name="accent_tint_mode_filled">Gevuld</string>
+    <string name="accent_tint_mode_outlined">Omlijnd</string>
+    <string name="accent_tint_mode_minimal">Minimalistisch</string>
     <string name="hourly_breakdown_title">Uurverdeling</string>
     <string name="hourly_breakdown_summary">Bekijk hoe je stappen over de dag zijn verdeeld. Schakel uit om de uurgrafiek te verbergen.</string>
     <string name="hourly_off_confirm_title">Uurverdeling uitschakelen?</string>

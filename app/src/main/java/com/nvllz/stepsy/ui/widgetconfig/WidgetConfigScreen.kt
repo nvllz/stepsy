@@ -316,7 +316,7 @@ private fun PreviewActionButton(icon: Int, label: String, onClick: () -> Unit) {
         Box(
             Modifier
                 .size(36.dp)
-                .border(1.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                .border(1.5.dp, StepsyTheme.colors.accent, CircleShape)
                 .combinedClickable(
                     role = Role.Button,
                     onClick = onClick,
@@ -335,7 +335,7 @@ private fun PreviewActionButton(icon: Int, label: String, onClick: () -> Unit) {
             Icon(
                 painterResource(icon),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = StepsyTheme.colors.accent,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -379,18 +379,18 @@ private fun SliderRow(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             )
         }
-        val track = MaterialTheme.colorScheme.onSurface
+        val c = StepsyTheme.colors
         Slider(
             value = value,
             onValueChange = onValueChange,
             valueRange = valueRange,
             steps = steps,
             colors = SliderDefaults.colors(
-                thumbColor = track,
-                activeTrackColor = track,
-                inactiveTrackColor = track.copy(alpha = 0.12f),
-                activeTickColor = track.copy(alpha = 0.30f),
-                inactiveTickColor = track.copy(alpha = 0.12f),
+                thumbColor = c.accentBright,
+                activeTrackColor = c.accentBright,
+                inactiveTrackColor = c.accent.copy(alpha = 0.18f),
+                activeTickColor = c.onAccent,
+                inactiveTickColor = c.accent.copy(alpha = 0.40f),
             ),
         )
     }

@@ -41,14 +41,15 @@ fun NumberTextField(
     readOnly: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
 ) {
+    val shape = RoundedCornerShape(16.dp)
     TextField(
         value = value,
         onValueChange = onValueChange,
         readOnly = readOnly,
         singleLine = true,
-        shape = RoundedCornerShape(16.dp),
+        shape = shape,
         colors = fieldColors(),
         keyboardOptions = keyboardOptions,
-        modifier = modifier,
+        modifier = modifier.fieldOutline(shape),
     )
 }

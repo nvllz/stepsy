@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -66,7 +65,7 @@ fun NumberFieldDialog(
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (allowDecimal) KeyboardType.Decimal else KeyboardType.Number,
                 ),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.fillMaxWidth().fieldOutline(RoundedCornerShape(16.dp)).focusRequester(focus),
             )
             supporting?.invoke()
         }
@@ -75,11 +74,11 @@ fun NumberFieldDialog(
 
 @Composable
 private fun fieldColorsWithAccentSupporting() = TextFieldDefaults.colors(
-    focusedContainerColor = StepsyTheme.colors.muted,
-    unfocusedContainerColor = StepsyTheme.colors.muted,
+    focusedContainerColor = if (StepsyTheme.colors.flat) Color.Transparent else StepsyTheme.colors.muted,
+    unfocusedContainerColor = if (StepsyTheme.colors.flat) Color.Transparent else StepsyTheme.colors.muted,
     focusedIndicatorColor = Color.Transparent,
     unfocusedIndicatorColor = Color.Transparent,
-    cursorColor = MaterialTheme.colorScheme.onSurface,
+    cursorColor = StepsyTheme.colors.accent,
     focusedSupportingTextColor = StepsyTheme.colors.accent,
     unfocusedSupportingTextColor = StepsyTheme.colors.accent,
 )

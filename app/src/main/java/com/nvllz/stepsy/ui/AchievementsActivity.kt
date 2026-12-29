@@ -33,8 +33,11 @@ class AchievementsActivity : AppCompatActivity() {
         val targetShelf = savedInstanceState == null && target == null &&
                 hasUnseenMilestones(applicationContext)
 
+        val accentColor = AppPreferences.accentColor
+        val tintBackground = AppPreferences.tintBackground
+        val tintMode = AppPreferences.tintMode
         setContent {
-            StepsyTheme {
+            StepsyTheme(accentKey = accentColor, tintBackground = tintBackground, tintMode = tintMode) {
                 val toast = rememberToastState()
                 Box(Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalToast provides toast) {

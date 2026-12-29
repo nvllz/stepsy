@@ -182,6 +182,13 @@
     <string name="preference_system">Systemowy</string>
     <string name="theme_light">Jasny</string>
     <string name="theme_dark">Ciemny</string>
+    <string name="interface_title">Interfejs</string>
+    <string name="accent_color">Kolor akcentu</string>
+    <string name="accent_tint_background_title">Zabarw tło kolorem akcentu</string>
+    <string name="accent_tint_mode_title">Styl powierzchni</string>
+    <string name="accent_tint_mode_filled">Wypełniony</string>
+    <string name="accent_tint_mode_outlined">Z obramowaniem</string>
+    <string name="accent_tint_mode_minimal">Minimalistyczny</string>
     <string name="hourly_breakdown_title">Podział godzinowy</string>
     <string name="hourly_breakdown_summary">Zobacz, jak kroki rozkładają się w ciągu dnia. Wyłącz, aby ukryć wykres godzinowy.</string>
     <string name="hourly_off_confirm_title">Wyłączyć podział godzinowy?</string>

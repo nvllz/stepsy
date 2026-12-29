@@ -36,6 +36,15 @@ class SettingsActivity : AppCompatActivity() {
             val themeFlow = remember { AppPreferences.themeFlow() }
             val storedTheme by themeFlow
                 .collectAsStateWithLifecycle(initialValue = remember { AppPreferences.theme })
+            val accentFlow = remember { AppPreferences.accentColorFlow() }
+            val accentColor by accentFlow
+                .collectAsStateWithLifecycle(initialValue = remember { AppPreferences.accentColor })
+            val tintFlow = remember { AppPreferences.tintBackgroundFlow() }
+            val tintBackground by tintFlow
+                .collectAsStateWithLifecycle(initialValue = remember { AppPreferences.tintBackground })
+            val tintModeFlow = remember { AppPreferences.tintModeFlow() }
+            val tintMode by tintModeFlow
+                .collectAsStateWithLifecycle(initialValue = remember { AppPreferences.tintMode })
             val systemDark = (ctx.applicationContext.resources.configuration.uiMode and
                     Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             val uiModeOverride = when (storedTheme) {
@@ -43,7 +52,12 @@ class SettingsActivity : AppCompatActivity() {
                 "dark" -> Configuration.UI_MODE_NIGHT_YES
                 else -> if (systemDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
             }
-            StepsyTheme(uiModeOverride = uiModeOverride) {
+            StepsyTheme(
+                uiModeOverride = uiModeOverride,
+                accentKey = accentColor,
+                tintBackground = tintBackground,
+                tintMode = tintMode,
+            ) {
                 val toast = rememberToastState()
                 Box(Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalToast provides toast) {

@@ -48,7 +48,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -398,7 +397,6 @@ internal fun HomeScreen(
     }
     val progress = if (goal > 0) ringBase.toFloat() / goal else 0f
     val heroReached = goal > 0 && progress >= 1f
-    val pillProgress = if (goal > 0) progress else 1f
     val heroAnim = remember { Animatable(progress.coerceIn(0f, 10f)) }
     LaunchedEffect(progress) {
         heroAnim.animateTo(
@@ -747,13 +745,11 @@ internal fun HomeScreen(
                                 }
                             }
                             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val flame = colorResource(R.color.colorFlame)
-                                val steel = colorResource(R.color.colorDistance)
-                                val sage = colorResource(R.color.colorStepsDay)
+                                val accent = StepsyTheme.colors.accent
                                 StatPill(
                                     R.drawable.ic_distance, s.steps,
                                     { st -> ctx.getString(R.string.distance_today, Util.stepsToDistance(st), Util.distanceUnit()) },
-                                    pillColor(steel, pillProgress), glow = heroReached,
+                                    accent, glow = heroReached,
                                 )
                                 AnimatedContent(
                                     dayView,
@@ -766,18 +762,20 @@ internal fun HomeScreen(
                                     if (day) StatPill(
                                         R.drawable.ic_calories, s.steps,
                                         { st -> ctx.getString(R.string.calories, Util.formatKcal(Util.stepsToCalories(st), ctx)) },
-                                        pillColor(flame, pillProgress), glow = heroReached,
+                                        accent, glow = heroReached,
                                     )
                                     else StatPill(
                                         R.drawable.ic_steps, s.avg ?: 0,
                                         { st -> ctx.getString(R.string.avg_per_day_pill, Util.formatSteps(st)) },
-                                        pillColor(sage, pillProgress), glow = heroReached,
+                                        accent, glow = heroReached,
                                     )
                                 }
                             }
                             val showStreak = goal > 0 && isTodayView && streakCount > 1
                             val accent = StepsyTheme.colors.accent
-                            val streakColor = pillColor(StepsyTheme.colors.special, pillProgress)
+                            val accentBright = StepsyTheme.colors.accentBright
+                            val onAccent = StepsyTheme.colors.onAccent
+                            val c = StepsyTheme.colors
                             val shownGoal = if (goal > 0) goal else lastGoal
                             AnimatedVisibility(
                                 visible = goal > 0,
@@ -788,7 +786,8 @@ internal fun HomeScreen(
                                     Modifier
                                         .padding(top = 8.dp)
                                         .clip(CircleShape)
-                                        .background(StepsyTheme.colors.muted)
+                                        .background(if (c.flat) Color.Transparent else c.muted)
+                                        .then(if (c.flat) Modifier.border(1.dp, c.pillOutline, CircleShape) else Modifier)
                                         .combinedClickable(
                                             role = Role.Button,
                                             onClick = {
@@ -835,7 +834,7 @@ internal fun HomeScreen(
                                             Modifier
                                                 .clearAndSetSemantics { contentDescription = description }
                                                 .clip(CircleShape)
-                                                .background(streakColor.copy(alpha = 0.15f))
+                                                .background(accentBright)
                                                 .padding(start = 8.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
@@ -854,13 +853,13 @@ internal fun HomeScreen(
                                                         if (reached) R.drawable.ic_star_filled else R.drawable.ic_star,
                                                     ),
                                                     null,
-                                                    tint = streakColor,
+                                                    tint = onAccent,
                                                     modifier = Modifier.size(16.dp),
                                                 )
                                             }
                                             Text(
                                                 pluralStringResource(R.plurals.days_with_count, days, days),
-                                                fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = streakColor,
+                                                fontSize = 16.sp, fontWeight = FontWeight.Bold, color = onAccent,
                                             )
                                         }
                                     }
@@ -982,7 +981,7 @@ internal fun HomeScreen(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(title, fontSize = 13.sp)
+                            Text(title, fontSize = 13.sp, color = StepsyTheme.colors.accent)
                             if (showHelp) {
                                 Spacer(Modifier.width(8.dp))
                                 HelpChip(
@@ -995,6 +994,7 @@ internal fun HomeScreen(
                         Text(
                             text = monthlyBase?.header.orEmpty(),
                             fontSize = 13.sp, textAlign = TextAlign.Center,
+                            color = StepsyTheme.colors.accent,
                             modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
                         )
                     } else {
@@ -1008,6 +1008,7 @@ internal fun HomeScreen(
                         Text(
                             text = chartLabelShown,
                             fontSize = 13.sp, textAlign = TextAlign.Center,
+                            color = StepsyTheme.colors.accent,
                             modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
                         )
                     }
@@ -1320,6 +1321,7 @@ private fun MutedChartLine(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun ChartModeToggle(line: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val c = StepsyTheme.colors
     val description = stringResource(
         if (line) R.string.hourly_view_bars else R.string.hourly_view_chart,
     )
@@ -1327,7 +1329,8 @@ private fun ChartModeToggle(line: Boolean, onToggle: () -> Unit, modifier: Modif
         modifier
             .size(chartToggleSize)
             .clip(CircleShape)
-            .background(StepsyTheme.colors.muted)
+            .background(if (c.flat) Color.Transparent else c.muted)
+            .then(if (c.outlined) Modifier.border(1.dp, c.controlOutline, CircleShape) else Modifier)
             .semantics { contentDescription = description }
             .clickable(role = Role.Button, onClick = onToggle),
         contentAlignment = Alignment.Center,
@@ -1336,7 +1339,7 @@ private fun ChartModeToggle(line: Boolean, onToggle: () -> Unit, modifier: Modif
             Icon(
                 painterResource(if (showLine) R.drawable.ic_chart_bar else R.drawable.ic_chart_line),
                 contentDescription = null,
-                tint = StepsyTheme.colors.accent,
+                tint = c.accent,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -1599,7 +1602,7 @@ private fun HideAllHintsOption(checked: Boolean, onCheckedChange: (Boolean) -> U
             ) { onCheckedChange(it) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = checked, onCheckedChange = null)
+        Checkbox(checked = checked, onCheckedChange = null, colors = checkboxColors())
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.hint_hide_all))
     }
@@ -1639,8 +1642,8 @@ private fun FilterPickerDialog(
 @Composable
 internal fun FilterChipLabel(label: String, on: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val c = StepsyTheme.colors
-    val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.onSurface else c.muted, tween(200), label = "chipBg")
-    val ink by animateColorAsState(if (on) c.background else c.accent, tween(200), label = "chipInk")
+    val bg by animateColorAsState(if (on) c.accentBright else c.muted, tween(200), label = "chipBg")
+    val ink by animateColorAsState(if (on) c.onAccent else c.accent, tween(200), label = "chipInk")
     Text(
         label, fontSize = 14.sp, maxLines = 1,
         fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
@@ -1662,6 +1665,7 @@ private fun TopBar(
     newMilestones: Boolean,
     milestoneTarget: Int,
 ) {
+    val c = StepsyTheme.colors
     var open by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 48.dp)) {
         AnimatedVisibility(showToday, Modifier.align(Alignment.Center), enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
@@ -1669,8 +1673,14 @@ private fun TopBar(
             Row(
                 Modifier
                     .clip(CircleShape)
-                    .background(StepsyTheme.colors.muted)
-                    .border(1.dp, StepsyTheme.colors.accent.copy(alpha = 0.3f), CircleShape)
+                    .background(if (c.flat) Color.Transparent else c.muted)
+                    .then(
+                        when {
+                            c.outlined -> Modifier.border(1.dp, c.controlOutline, CircleShape)
+                            c.flat -> Modifier
+                            else -> Modifier.border(1.dp, c.accent.copy(alpha = 0.3f), CircleShape)
+                        }
+                    )
                     .clickable(onClick = onToday)
                     .padding(start = 10.dp, end = 15.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1681,13 +1691,15 @@ private fun TopBar(
                     Modifier
                         .rotate(180f)
                         .padding(start = 10.dp)
-                        .size(16.dp)
+                        .size(16.dp),
+                    tint = c.accent,
                 )
                 Text(
                     stringResource(R.string.label_today).uppercase(),
                     fontSize = 12.sp,
                     letterSpacing = 2.sp,
                     fontWeight = FontWeight.SemiBold,
+                    color = c.accent,
                 )
             }
         }
@@ -1701,7 +1713,8 @@ private fun TopBar(
                     Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(StepsyTheme.colors.muted)
+                        .background(if (c.flat) Color.Transparent else c.muted)
+                        .then(if (c.outlined) Modifier.border(1.dp, c.controlOutline, CircleShape) else Modifier)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = LocalIndication.current,
@@ -1715,6 +1728,7 @@ private fun TopBar(
                         ),
                         contentDescription = stringResource(R.string.achievements_title),
                         modifier = Modifier.size(24.dp),
+                        tint = c.accent,
                     )
                     if (newMilestones) {
                         Box(
@@ -1739,7 +1753,8 @@ private fun TopBar(
                         Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(StepsyTheme.colors.muted)
+                            .background(if (c.flat) Color.Transparent else c.muted)
+                            .then(if (c.outlined) Modifier.border(1.dp, c.controlOutline, CircleShape) else Modifier)
                             .clickable { open = true },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1748,6 +1763,7 @@ private fun TopBar(
                                 androidx.appcompat.R.drawable.abc_ic_menu_overflow_material
                             ),
                             contentDescription = stringResource(R.string.settings),
+                            tint = c.accent,
                         )
                     }
                 }
@@ -1773,6 +1789,7 @@ private fun TopBar(
                                     painterResource(icon),
                                     null,
                                     Modifier.size(24.dp),
+                                    tint = StepsyTheme.colors.accent,
                                 )
                             },
                             onClick = {
@@ -1822,7 +1839,7 @@ private fun PauseFab(
     modifier: Modifier = Modifier,
 ) {
     val container by animateColorAsState(
-        if (paused) StepsyTheme.colors.special else MaterialTheme.colorScheme.onSurface,
+        if (paused) StepsyTheme.colors.special else StepsyTheme.colors.accentBright,
         label = "fabColor",
     )
     val label = stringResource(if (paused) R.string.action_resume else R.string.action_pause)
@@ -1845,13 +1862,13 @@ private fun PauseFab(
         ) { isPaused ->
             Icon(
                 painterResource(if (isPaused) R.drawable.ic_play else R.drawable.ic_pause),
-                label, tint = StepsyTheme.colors.background,
+                label, tint = if (isPaused) StepsyTheme.colors.onSpecial else StepsyTheme.colors.onAccent,
                 modifier = Modifier.size(24.dp),
             )
         }
         if (paused) {
             Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                color = StepsyTheme.colors.background, modifier = Modifier.padding(start = 8.dp, end = 4.dp))
+                color = StepsyTheme.colors.onSpecial, modifier = Modifier.padding(start = 8.dp, end = 4.dp))
         }
     }
 }

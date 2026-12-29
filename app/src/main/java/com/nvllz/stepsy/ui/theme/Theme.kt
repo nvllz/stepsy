@@ -6,6 +6,9 @@ import android.content.res.Configuration
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -15,13 +18,18 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowInsetsControllerCompat
 import com.nvllz.stepsy.R
 
 @Immutable
 data class StepsyColors(
-    val accent: Color, val muted: Color, val background: Color,
-    val dialogSurface: Color, val special: Color, val goal: Color,
+    val accent: Color, val accentBright: Color, val accentSoft: Color, val accentDeep: Color,
+    val dynamicAccent: Color, val onAccent: Color, val muted: Color, val card: Color,
+    val cardOutline: Color, val controlOutline: Color, val dialogOutline: Color, val pillOutline: Color,
+    val flat: Boolean, val outlined: Boolean,
+    val background: Color, val dialogSurface: Color, val special: Color, val onSpecial: Color,
+    val goal: Color,
 )
 
 private val LocalColors = staticCompositionLocalOf<StepsyColors> { error("StepsyTheme missing") }
@@ -41,10 +49,22 @@ val Chivo = FontFamily(
 
 private fun TextStyle.c() = copy(fontFamily = Chivo)
 
+private fun accentTone(accent: Color, lightness: Float, saturationScale: Float): Color {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(accent.toArgb(), hsl)
+    hsl[1] = (hsl[1] * saturationScale).coerceIn(0f, 1f)
+    hsl[2] = lightness.coerceIn(0f, 1f)
+    return Color(ColorUtils.HSLToColor(hsl))
+}
+
 @Composable
 fun StepsyTheme(
     uiModeOverride: Int? = null,
     drawBackground: Boolean = true,
+    accentOverride: Color? = null,
+    accentKey: String = AccentColor.DEFAULT.key,
+    tintBackground: Boolean = false,
+    tintMode: TintMode = TintMode.FILLED,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -69,18 +89,74 @@ fun StepsyTheme(
     } else {
         colorResource(id)
     }
-    val accent = palette(R.color.colorAccent)
-    val surface = palette(R.color.colorSurface)
+    val accentOption = AccentColor.fromKey(accentKey)
+    val dynamicAccent = palette(R.color.colorAccentDynamic)
+    val accent = accentOverride ?: when (accentOption) {
+        AccentColor.DYNAMIC -> dynamicAccent
+        AccentColor.DEFAULT -> palette(R.color.colorAccent)
+        else -> if (dark) accentOption.dark else accentOption.light
+    }
+    val accentBright = lerp(accent, Color.White, 0.10f)
+    val accentHsl = FloatArray(3)
+    ColorUtils.colorToHSL(accent.toArgb(), accentHsl)
+    val accentLightness = accentHsl[2]
+    val accentDeep = accentTone(
+        accent,
+        lightness = if (dark) (accentLightness - 0.21f).coerceAtLeast(0.46f)
+        else (accentLightness - 0.15f).coerceAtLeast(0.24f),
+        saturationScale = if (dark) 0.68f else 1.05f,
+    )
+    val accentSoft = accentTone(
+        accent,
+        lightness = if (dark) (accentLightness + 0.09f).coerceAtMost(0.92f)
+        else (accentLightness + 0.24f).coerceAtMost(0.74f),
+        saturationScale = if (dark) 0.76f else 0.86f,
+    )
+    val special = palette(R.color.colorSpecial)
+    val background = if (tintBackground) {
+        if (dark) lerp(accent, Color.Black, 0.80f) else lerp(accent, Color.White, 0.90f)
+    } else {
+        palette(R.color.colorBackground)
+    }
+    val surface = if (tintBackground) background else palette(R.color.colorSurface)
     val onSurface = palette(R.color.colorOnSurface)
     val primary = palette(R.color.colorPrimary)
-    val dialog = palette(R.color.colorDialogSurface)
+    val flat = tintMode != TintMode.FILLED
+    val outlined = tintMode == TintMode.OUTLINED
+    val outlineBase = lerp(onSurface, accent, 0.25f)
+    val dialog = if (flat) {
+        background
+    } else if (tintBackground) {
+        if (dark) lerp(accent, Color.Black, 0.76f) else lerp(accent, Color.White, 0.86f)
+    } else {
+        palette(R.color.colorDialogSurface)
+    }
+    val onAccentThreshold = if (dark) 0.18f else 0.34f
     val colors = StepsyColors(
         accent = accent,
-        muted = palette(R.color.colorMuted),
-        background = palette(R.color.colorBackground),
+        accentBright = accentBright,
+        accentSoft = accentSoft,
+        accentDeep = accentDeep,
+        dynamicAccent = dynamicAccent,
+        onAccent = if (accentBright.luminance() > onAccentThreshold) Color(0xFF121212) else Color.White,
+        muted = accent.copy(alpha = if (dark) 0.12f else 0.08f),
+        card = if (flat) Color.Transparent else if (dark) Color.White.copy(alpha = 0.03f) else Color.Black.copy(alpha = 0.05f),
+        cardOutline = if (outlined) outlineBase.copy(alpha = if (dark) 0.14f else 0.12f) else Color.Transparent,
+        controlOutline = if (outlined) outlineBase.copy(alpha = if (dark) 0.27f else 0.22f) else Color.Transparent,
+        dialogOutline = if (tintMode == TintMode.FILLED) onSurface.copy(alpha = 0.11f)
+            else outlineBase.copy(alpha = if (dark) 0.34f else 0.28f),
+        pillOutline = when (tintMode) {
+            TintMode.FILLED -> Color.Transparent
+            TintMode.OUTLINED -> outlineBase.copy(alpha = if (dark) 0.34f else 0.28f)
+            TintMode.MINIMAL -> outlineBase.copy(alpha = if (dark) 0.18f else 0.14f)
+        },
+        flat = flat,
+        outlined = outlined,
+        background = background,
         dialogSurface = dialog,
-        special = palette(R.color.colorSpecial),
-        goal = palette(R.color.colorGoal),
+        special = special,
+        onSpecial = if (special.luminance() > 0.18f) Color(0xFF121212) else Color.White,
+        goal = accent,
     )
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(

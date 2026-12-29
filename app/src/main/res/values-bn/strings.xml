@@ -170,6 +170,13 @@
     <string name="preference_system">সিস্টেম</string>
     <string name="theme_light">লাইট</string>
     <string name="theme_dark">ডার্ক</string>
+    <string name="interface_title">ইন্টারফেস</string>
+    <string name="accent_color">অ্যাকসেন্ট রঙ</string>
+    <string name="accent_tint_background_title">অ্যাকসেন্ট রঙে ব্যাকগ্রাউন্ড রাঙান</string>
+    <string name="accent_tint_mode_title">সারফেস স্টাইল</string>
+    <string name="accent_tint_mode_filled">ভরাট</string>
+    <string name="accent_tint_mode_outlined">আউটলাইনযুক্ত</string>
+    <string name="accent_tint_mode_minimal">মিনিমাল</string>
     <string name="hourly_breakdown_title">ঘণ্টাভিত্তিক বিবরণ</string>
     <string name="hourly_breakdown_summary">সারা দিনে আপনার পদক্ষেপ কীভাবে ছড়িয়ে আছে দেখুন। ঘণ্টাভিত্তিক চার্ট লুকাতে এটি বন্ধ করুন।</string>
     <string name="hourly_off_confirm_title">ঘণ্টাভিত্তিক বিবরণ বন্ধ করবেন?</string>

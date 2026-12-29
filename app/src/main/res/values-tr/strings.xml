@@ -170,6 +170,13 @@
     <string name="preference_system">Sistem varsayılanı</string>
     <string name="theme_light">Açık</string>
     <string name="theme_dark">Koyu</string>
+    <string name="interface_title">Arayüz</string>
+    <string name="accent_color">Vurgu rengi</string>
+    <string name="accent_tint_background_title">Arka planı vurgu rengiyle renklendir</string>
+    <string name="accent_tint_mode_title">Yüzey stili</string>
+    <string name="accent_tint_mode_filled">Dolgulu</string>
+    <string name="accent_tint_mode_outlined">Çerçeveli</string>
+    <string name="accent_tint_mode_minimal">Minimal</string>
     <string name="hourly_breakdown_title">Saatlik döküm</string>
     <string name="hourly_breakdown_summary">Adımlarınızın gün boyunca nasıl dağıldığını görün. Saatlik grafiği gizlemek için kapatın.</string>
     <string name="hourly_off_confirm_title">Saatlik döküm kapatılsın mı?</string>

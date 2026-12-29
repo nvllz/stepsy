@@ -170,6 +170,13 @@
     <string name="preference_system">システム</string>
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>
+    <string name="interface_title">インターフェース</string>
+    <string name="accent_color">アクセントカラー</string>
+    <string name="accent_tint_background_title">背景をアクセントカラーで色付け</string>
+    <string name="accent_tint_mode_title">サーフェスのスタイル</string>
+    <string name="accent_tint_mode_filled">塗りつぶし</string>
+    <string name="accent_tint_mode_outlined">枠線</string>
+    <string name="accent_tint_mode_minimal">ミニマル</string>
     <string name="hourly_breakdown_title">時間別の内訳</string>
     <string name="hourly_breakdown_summary">1日の中で歩数がどう分布しているかを確認できます。オフにすると時間別グラフが非表示になります。</string>
     <string name="hourly_off_confirm_title">時間別の内訳をオフにしますか？</string>

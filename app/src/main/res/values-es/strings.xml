@@ -176,6 +176,13 @@
     <string name="preference_system">Sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
+    <string name="interface_title">Interfaz</string>
+    <string name="accent_color">Color de énfasis</string>
+    <string name="accent_tint_background_title">Teñir el fondo con el color de énfasis</string>
+    <string name="accent_tint_mode_title">Estilo de superficie</string>
+    <string name="accent_tint_mode_filled">Relleno</string>
+    <string name="accent_tint_mode_outlined">Con contorno</string>
+    <string name="accent_tint_mode_minimal">Minimalista</string>
     <string name="hourly_breakdown_title">Desglose por hora</string>
     <string name="hourly_breakdown_summary">Mira cómo se distribuyen tus pasos a lo largo del día. Desactívalo para ocultar el gráfico por horas.</string>
     <string name="hourly_off_confirm_title">¿Desactivar el desglose por hora?</string>

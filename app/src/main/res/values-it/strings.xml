@@ -176,6 +176,13 @@
     <string name="preference_system">Di sistema</string>
     <string name="theme_light">Chiaro</string>
     <string name="theme_dark">Scuro</string>
+    <string name="interface_title">Interfaccia</string>
+    <string name="accent_color">Colore in risalto</string>
+    <string name="accent_tint_background_title">Colora lo sfondo con il colore in risalto</string>
+    <string name="accent_tint_mode_title">Stile delle superfici</string>
+    <string name="accent_tint_mode_filled">Pieno</string>
+    <string name="accent_tint_mode_outlined">Con contorno</string>
+    <string name="accent_tint_mode_minimal">Minimale</string>
     <string name="hourly_breakdown_title">Suddivisione oraria</string>
     <string name="hourly_breakdown_summary">Guarda come si distribuiscono i tuoi passi durante la giornata. Disattiva per nascondere il grafico orario.</string>
     <string name="hourly_off_confirm_title">Disattivare la suddivisione oraria?</string>

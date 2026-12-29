@@ -32,8 +32,16 @@ class TileDialogActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         Util.applyTheme(AppPreferences.theme)
         super.onCreate(savedInstanceState)
+        val accentColor = AppPreferences.accentColor
+        val tintBackground = AppPreferences.tintBackground
+        val tintMode = AppPreferences.tintMode
         setContent {
-            StepsyTheme(drawBackground = false) {
+            StepsyTheme(
+                drawBackground = false,
+                accentKey = accentColor,
+                tintBackground = tintBackground,
+                tintMode = tintMode,
+            ) {
                 PauseDialogHost(
                     onDismiss = { finish() },
                     onPauseForMinutes = { pauseForDuration(it) },

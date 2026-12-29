@@ -29,9 +29,12 @@ abstract class WidgetConfigureActivityBase(private val type: WidgetConfigType) :
         }
 
         val initial = WidgetPrefs(this, appWidgetId).load(type.defaultStepCountFormat)
+        val accentColor = AppPreferences.accentColor
+        val tintBackground = AppPreferences.tintBackground
+        val tintMode = AppPreferences.tintMode
 
         setContent {
-            StepsyTheme {
+            StepsyTheme(accentKey = accentColor, tintBackground = tintBackground, tintMode = tintMode) {
                 WidgetConfigScreen(
                     type = type,
                     appWidgetId = appWidgetId,

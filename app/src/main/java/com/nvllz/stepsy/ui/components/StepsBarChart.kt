@@ -23,7 +23,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -65,13 +64,16 @@ fun StepsBarChart(
     )
 
     val onSurface = MaterialTheme.colorScheme.onSurface
+    val accent = StepsyTheme.colors.accent
+    val accentSoft = StepsyTheme.colors.accentSoft
+    val accentDeep = StepsyTheme.colors.accentDeep
     val goalColor = StepsyTheme.colors.goal
     val pillBase = StepsyTheme.colors.background
-    val pillOverlay = StepsyTheme.colors.muted
+    val pillOverlay = StepsyTheme.colors.card
     val colors = values.mapIndexed { i, v ->
         val met = goal > 0 && v >= goal
         val dim = if (selectedIndex != null && selectedIndex != i) 0.5f else 1f
-        val base = if (met) goalColor else onSurface.copy(alpha = 0.35f)
+        val base = if (met) goalColor else accent.copy(alpha = 0.35f)
         animateColorAsState(base.copy(alpha = base.alpha * dim), tween(350), label = "c").value
     }
 
@@ -117,7 +119,7 @@ fun StepsBarChart(
 
         if (goal > 0) {
             val y = base - goalFraction * (base - top)
-            drawLine(axisGray.copy(alpha = 0.4f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx(),
+            drawLine(accent.copy(alpha = 0.5f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(24f, 12f)))
         }
         animated.forEachIndexed { i, a ->
@@ -126,7 +128,7 @@ fun StepsBarChart(
             val left = i * slot + (slot - barW) / 2
             val bold = boldIndex == i
             val metBrush = if (goal > 0 && values[i] >= goal) Brush.verticalGradient(
-                listOf(lerp(goalColor, Color.White, 0.24f), goalColor, lerp(goalColor, Color.Black, 0.16f)),
+                listOf(accentSoft, goalColor, accentDeep),
                 startY = base - h, endY = base,
             ) else null
             if (metBrush != null) {

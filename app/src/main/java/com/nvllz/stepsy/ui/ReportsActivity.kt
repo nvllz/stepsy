@@ -23,8 +23,11 @@ class ReportsActivity : AppCompatActivity() {
         val boot = runBlocking { ReportBoot.load(applicationContext) }
         val bootRange = parseBootRange(intent)
 
+        val accentColor = AppPreferences.accentColor
+        val tintBackground = AppPreferences.tintBackground
+        val tintMode = AppPreferences.tintMode
         setContent {
-            StepsyTheme {
+            StepsyTheme(accentKey = accentColor, tintBackground = tintBackground, tintMode = tintMode) {
                 ReportsScreen(
                     onBack = { onBackPressedDispatcher.onBackPressed() },
                     boot = boot,

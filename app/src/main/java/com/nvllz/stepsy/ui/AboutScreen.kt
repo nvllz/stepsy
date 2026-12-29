@@ -53,7 +53,6 @@ private val APP_ICON = R.drawable.ic_launcher_mono_foreground
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val c = StepsyTheme.colors
-    val cs = MaterialTheme.colorScheme
     val uriHandler = LocalUriHandler.current
     fun open(url: String) { runCatching { uriHandler.openUri(url) } }
 
@@ -67,13 +66,15 @@ fun AboutScreen(onBack: () -> Unit) {
                 Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                val iconShape = RoundedCornerShape(28.dp)
                 Box(
-                    Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)).background(cs.onSurface.copy(alpha = 0.06f)),
+                    Modifier.size(96.dp).clip(iconShape).background(c.card)
+                        .then(if (c.outlined) Modifier.border(1.dp, c.cardOutline, iconShape) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painterResource(APP_ICON), null,
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = c.accent,
                         modifier = Modifier.requiredSize(106.dp),
                     )
                 }

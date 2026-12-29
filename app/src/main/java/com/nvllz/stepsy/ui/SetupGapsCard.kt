@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -107,6 +107,8 @@ internal fun SetupGapsCard() {
     }
 
     val closeLabel = stringResource(R.string.onboarding_card_dismiss)
+    val c = StepsyTheme.colors
+    val shape = RoundedCornerShape(24.dp)
 
     AnimatedVisibility(
         visible = gaps.isNotEmpty(),
@@ -115,8 +117,9 @@ internal fun SetupGapsCard() {
     ) {
         Column(
             Modifier.padding(top = 8.dp, bottom = 12.dp).fillMaxWidth().animateContentSize(tween(280, easing = FastOutSlowInEasing))
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                .clip(shape)
+                .background(c.card)
+                .then(if (c.outlined) Modifier.border(1.dp, c.cardOutline, shape) else Modifier)
                 .padding(vertical = 4.dp),
         ) {
             shownGaps.forEachIndexed { i, gap ->

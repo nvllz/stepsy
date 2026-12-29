@@ -67,10 +67,11 @@ fun StepsyDialogCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val c = StepsyTheme.colors
     val shape = RoundedCornerShape(28.dp)
     Column(
-        modifier.clip(shape).background(StepsyTheme.colors.dialogSurface)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.11f), shape)
+        modifier.clip(shape).background(c.dialogSurface)
+            .border(1.dp, c.dialogOutline, shape)
             .padding(StepsyDialogCardPadding),
     ) {
         title?.let {
@@ -79,8 +80,8 @@ fun StepsyDialogCard(
         content()
         if (dismissText != null || confirmText != null) {
             Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (dismissText != null) SecondaryButton(dismissText, onDismiss, Modifier.weight(1f))
-                if (confirmText != null) PrimaryButton(confirmText, onConfirm, Modifier.weight(1f), enabled = confirmEnabled)
+                if (dismissText != null) SecondaryButton(dismissText, onDismiss, Modifier.weight(1f), outlined = c.flat)
+                if (confirmText != null) PrimaryButton(confirmText, onConfirm, Modifier.weight(1f), enabled = confirmEnabled, outlined = c.flat)
             }
         }
     }

@@ -173,6 +173,13 @@
     <string name="preference_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="interface_title">Interface</string>
+    <string name="accent_color">Accent color</string>
+    <string name="accent_tint_background_title">Tint background with accent color</string>
+    <string name="accent_tint_mode_title">Surface style</string>
+    <string name="accent_tint_mode_filled">Filled</string>
+    <string name="accent_tint_mode_outlined">Outlined</string>
+    <string name="accent_tint_mode_minimal">Minimal</string>
     <string name="hourly_breakdown_title">Hourly breakdown</string>
     <string name="hourly_breakdown_summary">See how your steps are distributed throughout the day. Disable to hide the hourly chart.</string>
     <string name="hourly_off_confirm_title">Turn off hourly breakdown?</string>

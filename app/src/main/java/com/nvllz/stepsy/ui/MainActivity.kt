@@ -64,6 +64,12 @@ internal class MainActivity : AppCompatActivity() {
         setContent {
             val themeFlow = remember { AppPreferences.themeFlow() }
             val theme by themeFlow.collectAsState(remember { AppPreferences.theme })
+            val accentFlow = remember { AppPreferences.accentColorFlow() }
+            val accentColor by accentFlow.collectAsState(remember { AppPreferences.accentColor })
+            val tintFlow = remember { AppPreferences.tintBackgroundFlow() }
+            val tintBackground by tintFlow.collectAsState(remember { AppPreferences.tintBackground })
+            val tintModeFlow = remember { AppPreferences.tintModeFlow() }
+            val tintMode by tintModeFlow.collectAsState(remember { AppPreferences.tintMode })
             val systemDark = (LocalContext.current.applicationContext.resources.configuration.uiMode
                     and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             val override = when (theme) {
@@ -71,7 +77,7 @@ internal class MainActivity : AppCompatActivity() {
                 "dark" -> Configuration.UI_MODE_NIGHT_YES
                 else -> if (systemDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
             }
-            StepsyTheme(uiModeOverride = override) {
+            StepsyTheme(uiModeOverride = override, accentKey = accentColor, tintBackground = tintBackground, tintMode = tintMode) {
                 Root()
             }
         }

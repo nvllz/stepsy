@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,7 +69,11 @@ fun <T> PillSelector(
     onContentWidthChanged: ((Int) -> Unit)? = null,
     autoScroll: Boolean = true,
 ) {
-    val onSurface = MaterialTheme.colorScheme.onSurface
+    val c = StepsyTheme.colors
+    val accent = c.accent
+    val accentBright = c.accentBright
+    val onAccent = c.onAccent
+    val flat = c.flat
     val idx = options.indexOfFirst { it.first == selected }
     var lastIdx by remember { mutableIntStateOf(if (idx >= 0) idx else 0) }
     if (idx >= 0) lastIdx = idx
@@ -114,21 +117,27 @@ fun <T> PillSelector(
         Row(
             Modifier.onSizeChanged { rowWidth = it.width }
                 .then(
-                    if (elevated) Modifier
+                    if (elevated && !flat) Modifier
                         .shadow(6.dp, CircleShape)
                         .shadow(20.dp, CircleShape)
                     else Modifier
                 )
-                .clip(CircleShape).background(containerColor ?: StepsyTheme.colors.muted)
+                .clip(CircleShape).background(
+                    if (flat && containerColor == null) Color.Transparent else containerColor ?: c.muted
+                )
                 .then(
-                    if (elevated) Modifier.border(1.dp, onSurface.copy(alpha = 0.16f), CircleShape) else Modifier
+                    when {
+                        c.outlined -> Modifier.border(1.dp, c.controlOutline, CircleShape)
+                        elevated && !flat -> Modifier.border(1.dp, accent.copy(alpha = 0.16f), CircleShape)
+                        else -> Modifier
+                    }
                 )
                 .horizontalScroll(scroll)
                 .onSizeChanged { onContentWidthChanged?.invoke(it.width) }
                 .padding(4.dp)
                 .drawBehind {
                     drawRoundRect(
-                        onSurface, topLeft = Offset(x.value, 0f), size = Size(w.value, h.value),
+                        accentBright, topLeft = Offset(x.value, 0f), size = Size(w.value, h.value),
                         cornerRadius = CornerRadius(h.value / 2), alpha = visible,
                     )
                 },
@@ -136,7 +145,7 @@ fun <T> PillSelector(
             options.forEachIndexed { i, (value, label) ->
                 val active = i == idx
                 val ink by animateColorAsState(
-                    if (active) StepsyTheme.colors.background else StepsyTheme.colors.accent,
+                    if (active) onAccent else accent,
                     tween(200), label = "pillInk",
                 )
                 val chipModifier = Modifier

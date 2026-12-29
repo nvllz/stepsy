@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.AbsoluteAlignment
@@ -68,14 +67,21 @@ internal fun PreviewSurface(
     height: Dp = 104.dp,
     content: @Composable BoxWithConstraintsScope.() -> Unit,
 ) {
+    val c = StepsyTheme.colors
     val shape = RoundedCornerShape(20.dp)
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .height(height)
             .clip(shape)
-            .background(StepsyTheme.colors.muted)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), shape)
+            .background(c.card)
+            .then(
+                when {
+                    c.outlined -> Modifier.border(1.dp, c.cardOutline, shape)
+                    c.flat -> Modifier
+                    else -> Modifier.border(1.dp, c.accent.copy(alpha = 0.22f), shape)
+                }
+            )
             .clearAndSetSemantics {},
         content = content,
     )
@@ -130,7 +136,7 @@ internal fun PreviewPage(label: String, countDigits: Int, modifier: Modifier = M
                 .width(PreviewCountDigitWidth * countDigits)
                 .height(PreviewCountHeight)
                 .clip(RoundedCornerShape(PreviewCountRadius))
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
+                .background(StepsyTheme.colors.accent.copy(alpha = 0.20f)),
         )
         Spacer(Modifier.height(PreviewStepsGap))
         Box(
@@ -138,7 +144,7 @@ internal fun PreviewPage(label: String, countDigits: Int, modifier: Modifier = M
                 .width(PreviewStepsWidth)
                 .height(PreviewStepsHeight)
                 .clip(RoundedCornerShape(PreviewStepsRadius))
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                .background(StepsyTheme.colors.accent.copy(alpha = 0.16f)),
         )
     }
 }

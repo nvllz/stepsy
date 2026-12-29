@@ -170,6 +170,13 @@
     <string name="preference_system">Sistem</string>
     <string name="theme_light">Terang</string>
     <string name="theme_dark">Gelap</string>
+    <string name="interface_title">Antarmuka</string>
+    <string name="accent_color">Warna aksen</string>
+    <string name="accent_tint_background_title">Warnai latar belakang dengan warna aksen</string>
+    <string name="accent_tint_mode_title">Gaya permukaan</string>
+    <string name="accent_tint_mode_filled">Terisi</string>
+    <string name="accent_tint_mode_outlined">Bergaris tepi</string>
+    <string name="accent_tint_mode_minimal">Minimalis</string>
     <string name="hourly_breakdown_title">Rincian per jam</string>
     <string name="hourly_breakdown_summary">Lihat sebaran langkah Anda sepanjang hari. Nonaktifkan untuk menyembunyikan grafik per jam.</string>
     <string name="hourly_off_confirm_title">Matikan rincian per jam?</string>

@@ -34,18 +34,18 @@ fun TimePickerDialog(
     val compact = config.screenHeightDp < 640 || config.screenWidthDp < 360
     val colors = TimePickerDefaults.colors(
         clockDialColor = StepsyTheme.colors.muted,
-        clockDialSelectedContentColor = StepsyTheme.colors.background,
+        clockDialSelectedContentColor = StepsyTheme.colors.onAccent,
         clockDialUnselectedContentColor = MaterialTheme.colorScheme.onSurface,
         selectorColor = StepsyTheme.colors.accent,
         containerColor = StepsyTheme.colors.dialogSurface,
         periodSelectorBorderColor = StepsyTheme.colors.accent,
         periodSelectorSelectedContainerColor = StepsyTheme.colors.accent,
         periodSelectorUnselectedContainerColor = Color.Transparent,
-        periodSelectorSelectedContentColor = StepsyTheme.colors.background,
+        periodSelectorSelectedContentColor = StepsyTheme.colors.onAccent,
         periodSelectorUnselectedContentColor = MaterialTheme.colorScheme.onSurface,
         timeSelectorSelectedContainerColor = StepsyTheme.colors.accent,
         timeSelectorUnselectedContainerColor = StepsyTheme.colors.muted,
-        timeSelectorSelectedContentColor = StepsyTheme.colors.background,
+        timeSelectorSelectedContentColor = StepsyTheme.colors.onAccent,
         timeSelectorUnselectedContentColor = MaterialTheme.colorScheme.onSurface,
     )
     StepsyDialog(

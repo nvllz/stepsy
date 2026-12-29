@@ -12,14 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -36,7 +33,7 @@ fun HelpChip(
     modifier: Modifier = Modifier,
     size: Dp = 20.dp,
 ) {
-    val glyphColor = lerp(StepsyTheme.colors.accent, Color.White, 0.12f)
+    val glyphColor = StepsyTheme.colors.accentBright
     val pulse = rememberInfiniteTransition(label = "hintPulse").animateFloat(
         initialValue = 1f,
         targetValue = 1.15f,
@@ -56,7 +53,7 @@ fun HelpChip(
                 alpha = 0.78f + ((p - 1f) / 0.15f) * 0.22f
             }
             .clip(CircleShape)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), CircleShape)
+            .border(1.dp, StepsyTheme.colors.accent.copy(alpha = 0.3f), CircleShape)
             .semantics { contentDescription = description }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,

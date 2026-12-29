@@ -58,8 +58,9 @@ fun DayPartsPanel(
     modifier: Modifier = Modifier,
 ) {
     val onSurface = MaterialTheme.colorScheme.onSurface
+    val track = StepsyTheme.colors.muted
     val partColors = listOf(
-        colorResource(R.color.colorGoal),
+        StepsyTheme.colors.accent,
         colorResource(R.color.colorSpecial),
         colorResource(R.color.colorFlame),
         colorResource(R.color.colorDistance),
@@ -124,7 +125,7 @@ fun DayPartsPanel(
                             val arcSize = Size(size.width - stroke, size.height - stroke)
                             val topLeft = Offset(inset, inset)
                             drawArc(
-                                onSurface.copy(alpha = 0.08f), 0f, 360f, false,
+                                track, 0f, 360f, false,
                                 topLeft = topLeft, size = arcSize,
                                 style = Stroke(stroke, cap = StrokeCap.Butt),
                             )
@@ -146,7 +147,7 @@ fun DayPartsPanel(
                         if (centerIcon != null) {
                             Icon(
                                 painterResource(centerIcon), null,
-                                tint = onSurface, modifier = Modifier.size(26.dp),
+                                tint = StepsyTheme.colors.accent, modifier = Modifier.size(26.dp),
                             )
                         }
                     }

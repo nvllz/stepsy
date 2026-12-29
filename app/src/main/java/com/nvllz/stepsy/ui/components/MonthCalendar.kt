@@ -1,6 +1,5 @@
 package com.nvllz.stepsy.ui.components
 
-import android.content.res.Configuration
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,7 +37,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -81,19 +79,21 @@ fun MonthCalendar(
         if (pager.currentPage != p) pager.animateScrollToPage(p)
     }
     val goal = StepsyTheme.colors.goal
+    val accentSoft = StepsyTheme.colors.accentSoft
+    val accentDeep = StepsyTheme.colors.accentDeep
     val onSurface = MaterialTheme.colorScheme.onSurface
-    val dark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    val dark = StepsyTheme.dark
     val shown = first.plusMonths(pager.currentPage.toLong())
     val title = monthTitle(shown.year, shown.monthValue)
-    val washBrushes = remember(dark, goal) {
+    val washBrushes = remember(dark, goal, accentSoft, accentDeep) {
         val crown = if (dark) listOf(0.40f, 0.55f) else listOf(0.30f, 0.44f)
         val sink = if (dark) listOf(0.22f, 0.32f) else listOf(0.55f, 0.72f)
         List(2) { i ->
             Brush.verticalGradient(
                 listOf(
-                    lerp(goal, Color.White, crown[i]),
+                    lerp(goal, accentSoft, crown[i]),
                     goal,
-                    lerp(goal, Color.Black, sink[i]),
+                    lerp(goal, accentDeep, sink[i]),
                 )
             )
         }
@@ -115,6 +115,7 @@ fun MonthCalendar(
                             painterResource(R.drawable.ic_chevron_right), null,
                             Modifier.size(24.dp).rotate(180f)
                                 .graphicsLayer(alpha = if (pager.currentPage > 0) 1f else 0.2f),
+                            tint = StepsyTheme.colors.accent,
                         )
                     }
                 }
@@ -126,6 +127,7 @@ fun MonthCalendar(
                             .onGloballyPositioned(onTitlePositioned)
                             .padding(vertical = 6.dp),
                         fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        color = StepsyTheme.colors.accent,
                     )
                 }
                 if (count > 1) {
@@ -145,6 +147,7 @@ fun MonthCalendar(
                                     if (!canGoNext) Modifier.graphicsLayer(alpha = 0.2f)
                                     else Modifier
                                 ),
+                            tint = StepsyTheme.colors.accent,
                         )
                     }
                 }
@@ -153,7 +156,8 @@ fun MonthCalendar(
         Row(Modifier.padding(vertical = 8.dp)) {
             (0L until 7L).forEach {
                 Text(firstDay.plus(it).getDisplayName(DayStyle.NARROW_STANDALONE, Locale.getDefault()), Modifier.weight(1f),
-                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    color = StepsyTheme.colors.accent)
             }
         }
         HorizontalPager(pager, beyondViewportPageCount = 1) { page ->
@@ -200,8 +204,11 @@ fun MonthCalendar(
                                                     with(LocalDensity.current) { 1.dp.toPx() },
                                                 )
                                             ),
-                                            color = (if (met) StepsyTheme.colors.background else onSurface)
-                                                .copy(alpha = if (enabled) 1f else 0.3f),
+                                            color = (when {
+                                                met -> StepsyTheme.colors.onAccent
+                                                h > 0f -> if (dark) accentSoft else accentDeep
+                                                else -> goal
+                                            }).copy(alpha = if (enabled) 1f else 0.3f),
                                         )
                                     }
                                     if (date in streak) {

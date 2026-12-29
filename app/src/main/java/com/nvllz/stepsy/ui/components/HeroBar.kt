@@ -19,10 +19,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 
 private val HeroBarHeight = 20.dp
@@ -82,9 +80,10 @@ fun HeroBar(progress: Float, modifier: Modifier = Modifier, height: Dp = HeroBar
 @Composable
 fun HeroBar(shown: State<Float>, modifier: Modifier = Modifier, height: Dp = HeroBarHeight) {
     val bed = StepsyTheme.colors.muted
-    val palette = lapPalette()
-    val peak = colorResource(R.color.colorLapPeak)
-    val sheen = colorResource(R.color.colorLapSheen)
+    val ramp = heroRamp()
+    val palette = ramp.laps
+    val peak = ramp.peak
+    val sheen = ramp.sheen
     val hPx = with(LocalDensity.current) { height.toPx() }
     val kit = remember(palette, peak, sheen, hPx) {
         buildHeroKit(palette, peak, sheen, knobR = hPx * 0.9f, sheenR = hPx * 0.62f)

@@ -170,6 +170,13 @@
     <string name="preference_system">系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
+    <string name="interface_title">界面</string>
+    <string name="accent_color">强调色</string>
+    <string name="accent_tint_background_title">使用强调色为背景着色</string>
+    <string name="accent_tint_mode_title">表面样式</string>
+    <string name="accent_tint_mode_filled">填充</string>
+    <string name="accent_tint_mode_outlined">描边</string>
+    <string name="accent_tint_mode_minimal">极简</string>
     <string name="hourly_breakdown_title">每小时明细</string>
     <string name="hourly_breakdown_summary">查看步数在一天中的分布情况。关闭后将隐藏每小时图表。</string>
     <string name="hourly_off_confirm_title">关闭每小时明细？</string>

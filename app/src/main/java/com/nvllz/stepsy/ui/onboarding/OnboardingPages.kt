@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,6 +86,7 @@ import com.nvllz.stepsy.ui.components.SettingGroup
 import com.nvllz.stepsy.ui.components.SettingRow
 import com.nvllz.stepsy.ui.components.StepsyDialog
 import com.nvllz.stepsy.ui.components.fieldColors
+import com.nvllz.stepsy.ui.components.fieldOutline
 import com.nvllz.stepsy.ui.theme.Chivo
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
@@ -174,7 +176,7 @@ internal fun FoldSwap(state: Int, content: @Composable ColumnScope.(Int) -> Unit
 
 @Composable
 internal fun StatusMark(on: Boolean) {
-    val ink = MaterialTheme.colorScheme.onSurface
+    val ink = StepsyTheme.colors.accent
     val description = stringResource(if (on) R.string.onboarding_status_on else R.string.onboarding_status_off)
     val fill by animateColorAsState(
         if (on) ink else ink.copy(alpha = 0.08f),
@@ -190,7 +192,7 @@ internal fun StatusMark(on: Boolean) {
     ) {
         Icon(
             painterResource(R.drawable.ic_check), null,
-            tint = StepsyTheme.colors.background,
+            tint = StepsyTheme.colors.onAccent,
             modifier = Modifier.size(16.dp).graphicsLayer { alpha = check },
         )
     }
@@ -348,22 +350,30 @@ private fun FeatureBullet(
     compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val c = StepsyTheme.colors
+    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(StepsyTheme.colors.accent.copy(alpha = 0.07f))
+            .clip(shape)
+            .then(
+                when {
+                    c.outlined -> Modifier.border(1.dp, c.cardOutline, shape)
+                    c.flat -> Modifier
+                    else -> Modifier.background(c.accent.copy(alpha = 0.07f))
+                }
+            )
             .semantics(mergeDescendants = true) {}
             .padding(if (compact) 12.dp else 16.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Box(
             Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.onSurface),
+                .background(StepsyTheme.colors.accent),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painterResource(icon), null,
-                tint = StepsyTheme.colors.background,
+                tint = StepsyTheme.colors.onAccent,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -787,15 +797,16 @@ private fun OnboardingGoalDialog(initial: Int, onSave: (Int) -> Unit, onDismiss:
         onConfirm = { parsed?.let(onSave) },
         confirmEnabled = parsed != null,
     ) {
+        val shape = RoundedCornerShape(16.dp)
         TextField(
             value = value,
             onValueChange = { value = it },
             singleLine = true,
-            shape = RoundedCornerShape(16.dp),
+            shape = shape,
             colors = fieldColors(),
             placeholder = { Text(stringResource(R.string.daily_goal_hint)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().fieldOutline(shape).focusRequester(focus),
         )
     }
 }

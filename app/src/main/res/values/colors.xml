@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="colorAccent">#575757</color>
+    <color name="colorAccentDynamic">#575757</color>
     <color name="colorPrimary">#282828</color>
     <color name="colorOnPrimary">#FFFFFF</color>
     <color name="colorSurface">#FFFFFF</color>
     <color name="colorOnSurface">#121212</color>
     <color name="colorBackground">#FFFFFF</color>
-    <color name="colorSpecial">#CB2B66</color>
+    <color name="colorSpecial">#333333</color>
     <color name="colorFlame">#E65100</color>
 
     <!-- Hero-bar lap ramp: each lap is one grey step lighter, light accumulating with progress. -->

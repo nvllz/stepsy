@@ -194,7 +194,7 @@ private fun PreviewMonthHeader(
 ) {
     var labelSize by remember { mutableStateOf(IntSize.Zero) }
     val pillColor = StepsyTheme.colors.accent
-    val iconTint = MaterialTheme.colorScheme.onSurface
+    val iconTint = StepsyTheme.colors.accent
     Row(
         modifier.fillMaxWidth().height(HeaderBoxSize).padding(horizontal = HeaderPadH),
         verticalAlignment = Alignment.CenterVertically,

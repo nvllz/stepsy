@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,9 +27,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nvllz.stepsy.ui.theme.StepsyTheme
 
 @Composable
 fun StatPill(icon: Int, value: Int, format: (Int) -> String, color: Color, modifier: Modifier = Modifier, glow: Boolean = false) {
+    val c = StepsyTheme.colors
+    val shape = CircleShape
     val glowAlpha by animateFloatAsState(if (glow) 1f else 0f, tween(500, easing = FastOutSlowInEasing), label = "pillGlow")
     val pulse = if (glow) {
         rememberInfiniteTransition(label = "pillPulse").animateFloat(
@@ -37,7 +41,7 @@ fun StatPill(icon: Int, value: Int, format: (Int) -> String, color: Color, modif
     } else null
     Row(
         modifier
-            .clip(CircleShape)
+            .clip(shape)
             .drawBehind {
                 if (glowAlpha > 0.01f) {
                     drawRoundRect(
@@ -49,7 +53,8 @@ fun StatPill(icon: Int, value: Int, format: (Int) -> String, color: Color, modif
                     )
                 }
             }
-            .background(color.copy(alpha = 0.12f))
+            .background(if (c.flat) Color.Transparent else color.copy(alpha = 0.12f))
+            .then(if (c.flat) Modifier.border(1.dp, c.pillOutline, shape) else Modifier)
             .padding(start = 10.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

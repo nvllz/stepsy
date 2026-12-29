@@ -170,6 +170,13 @@
     <string name="preference_system">Systemvorgabe</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
+    <string name="interface_title">Benutzeroberfläche</string>
+    <string name="accent_color">Akzentfarbe</string>
+    <string name="accent_tint_background_title">Hintergrund in Akzentfarbe tönen</string>
+    <string name="accent_tint_mode_title">Flächenstil</string>
+    <string name="accent_tint_mode_filled">Gefüllt</string>
+    <string name="accent_tint_mode_outlined">Umrandet</string>
+    <string name="accent_tint_mode_minimal">Minimalistisch</string>
     <string name="hourly_breakdown_title">Stündliche Aufschlüsselung</string>
     <string name="hourly_breakdown_summary">Zeigt, wie sich Ihre Schritte über den Tag verteilen. Deaktivieren, um das Stundendiagramm auszublenden.</string>
     <string name="hourly_off_confirm_title">Stündliche Aufschlüsselung ausschalten?</string>

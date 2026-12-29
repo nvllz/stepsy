@@ -86,6 +86,7 @@ import com.nvllz.stepsy.ui.components.SettingRow
 import com.nvllz.stepsy.ui.components.StepsyDialog
 import com.nvllz.stepsy.ui.components.SwitchSetting
 import com.nvllz.stepsy.ui.components.fieldColors
+import com.nvllz.stepsy.ui.components.fieldOutline
 import com.nvllz.stepsy.ui.theme.Chivo
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
@@ -283,7 +284,9 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
                                         transitionSpec = { fadeIn() togetherWith fadeOut() },
                                         label = "reminderCount",
                                     ) { two ->
-                                        val track = MaterialTheme.colorScheme.onSurface
+                                        val accent = StepsyTheme.colors.accent
+                                        val accentBright = StepsyTheme.colors.accentBright
+                                        val onAccent = StepsyTheme.colors.onAccent
                                         if (two) {
                                             RangeSlider(
                                                 value = low..high,
@@ -300,11 +303,11 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
                                                 valueRange = 0.10f..0.95f,
                                                 steps = 16,
                                                 colors = SliderDefaults.colors(
-                                                    thumbColor = track,
-                                                    activeTrackColor = track.copy(alpha = 0.30f),
-                                                    inactiveTrackColor = track.copy(alpha = 0.10f),
-                                                    activeTickColor = track.copy(alpha = 0.30f),
-                                                    inactiveTickColor = track.copy(alpha = 0.10f),
+                                                    thumbColor = accentBright,
+                                                    activeTrackColor = accentBright,
+                                                    inactiveTrackColor = accent.copy(alpha = 0.18f),
+                                                    activeTickColor = onAccent,
+                                                    inactiveTickColor = accent.copy(alpha = 0.40f),
                                                 ),
                                             )
                                         } else {
@@ -317,11 +320,11 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
                                                 valueRange = 0.10f..0.95f,
                                                 steps = 16,
                                                 colors = SliderDefaults.colors(
-                                                    thumbColor = track,
-                                                    activeTrackColor = track,
-                                                    inactiveTrackColor = track.copy(alpha = 0.12f),
-                                                    activeTickColor = track.copy(alpha = 0.30f),
-                                                    inactiveTickColor = track.copy(alpha = 0.12f),
+                                                    thumbColor = accentBright,
+                                                    activeTrackColor = accentBright,
+                                                    inactiveTrackColor = accent.copy(alpha = 0.18f),
+                                                    activeTickColor = onAccent,
+                                                    inactiveTickColor = accent.copy(alpha = 0.40f),
                                                 ),
                                             )
                                         }
@@ -623,15 +626,16 @@ private fun GoalDialog(initial: Int, onSave: (Int) -> Unit, onDismiss: () -> Uni
         onConfirm = { parsed?.let(onSave) },
         confirmEnabled = parsed != null,
     ) {
+        val shape = RoundedCornerShape(16.dp)
         TextField(
             value = value,
             onValueChange = { value = it },
             singleLine = true,
-            shape = RoundedCornerShape(16.dp),
+            shape = shape,
             colors = fieldColors(),
             placeholder = { Text(stringResource(R.string.daily_goal_hint)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().fieldOutline(shape).focusRequester(focus),
         )
     }
 }

@@ -170,6 +170,13 @@
     <string name="preference_system">Според системата</string>
     <string name="theme_light">Светла</string>
     <string name="theme_dark">Тъмна</string>
+    <string name="interface_title">Интерфейс</string>
+    <string name="accent_color">Акцентен цвят</string>
+    <string name="accent_tint_background_title">Оцветяване на фона с акцентния цвят</string>
+    <string name="accent_tint_mode_title">Стил на повърхностите</string>
+    <string name="accent_tint_mode_filled">Запълнен</string>
+    <string name="accent_tint_mode_outlined">С контур</string>
+    <string name="accent_tint_mode_minimal">Минималистичен</string>
     <string name="hourly_breakdown_title">Почасово разпределение</string>
     <string name="hourly_breakdown_summary">Вижте как крачките ви се разпределят през деня. Изключете, за да скриете почасовата диаграма.</string>
     <string name="hourly_off_confirm_title">Да се изключи ли почасовото разпределение?</string>

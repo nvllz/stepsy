@@ -28,8 +28,8 @@ fun <T> ToggleGroup(options: List<Pair<T, String>>, selected: T, onSelect: (T) -
     Row(modifier.fillMaxWidth().clip(CircleShape).background(StepsyTheme.colors.muted).padding(4.dp)) {
         options.forEach { (value, label) ->
             val active = value == selected
-            val fill by animateColorAsState(if (active) onSurface else Color.Transparent, label = "toggle")
-            val ink by animateColorAsState(if (active) StepsyTheme.colors.background else onSurface, label = "toggleInk")
+            val fill by animateColorAsState(if (active) StepsyTheme.colors.accentBright else Color.Transparent, label = "toggle")
+            val ink by animateColorAsState(if (active) StepsyTheme.colors.onAccent else onSurface, label = "toggleInk")
             Box(
                 Modifier.weight(1f).height(40.dp).clip(CircleShape).background(fill).clickable { onSelect(value) },
                 contentAlignment = Alignment.Center,

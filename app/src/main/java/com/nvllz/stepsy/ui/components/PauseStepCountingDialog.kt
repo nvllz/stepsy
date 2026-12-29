@@ -1,6 +1,7 @@
 package com.nvllz.stepsy.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -105,10 +106,16 @@ private fun PauseCard(
     hero: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val c = StepsyTheme.colors
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(StepsyTheme.colors.muted)
+            .clip(shape)
+            .background(c.card)
+            .then(
+                if (c.flat) Modifier.border(1.dp, if (c.outlined) c.cardOutline else c.dialogOutline, shape)
+                else Modifier
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = 8.dp, vertical = 14.dp),

@@ -66,7 +66,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -91,7 +90,6 @@ import com.nvllz.stepsy.ui.components.SectionLabel
 import com.nvllz.stepsy.ui.components.StatPill
 import com.nvllz.stepsy.ui.components.StepsBarChart
 import com.nvllz.stepsy.ui.components.StepsyDialog
-import com.nvllz.stepsy.ui.components.pillColor
 import com.nvllz.stepsy.ui.theme.Chivo
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
@@ -523,12 +521,21 @@ private fun BoxScope.FloatingControls(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
     ) {
+        val c = StepsyTheme.colors
         Row(
             Modifier.fillMaxWidth()
-                .shadow(6.dp, CircleShape)
-                .shadow(20.dp, CircleShape)
-                .background(StepsyTheme.colors.dialogSurface, CircleShape)
-                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), CircleShape),
+                .then(
+                    if (c.flat) Modifier
+                    else Modifier.shadow(6.dp, CircleShape).shadow(20.dp, CircleShape)
+                )
+                .background(c.dialogSurface, CircleShape)
+                .then(
+                    when {
+                        c.outlined -> Modifier.border(1.dp, c.controlOutline, CircleShape)
+                        c.flat -> Modifier
+                        else -> Modifier.border(1.dp, c.accent.copy(alpha = 0.22f), CircleShape)
+                    }
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NavChevron(
@@ -610,6 +617,7 @@ private fun NavChevron(back: Boolean, enabled: Boolean, description: String, onC
             painterResource(R.drawable.ic_chevron_right), description,
             Modifier.size(18.dp).rotate(if (back) 180f else 0f)
                 .graphicsLayer(alpha = if (enabled) 1f else 0.3f),
+            tint = StepsyTheme.colors.accent,
         )
     }
 }
@@ -659,12 +667,12 @@ private fun HeroSection(report: PeriodReport, singleDay: Boolean, animate: Boole
             StatPill(
                 R.drawable.ic_distance, report.totalSteps.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                 { st -> ctx.getString(R.string.distance_today, Util.stepsToDistance(st), Util.distanceUnit()) },
-                pillColor(colorResource(R.color.colorDistance), 1f),
+                StepsyTheme.colors.accent,
             )
             StatPill(
                 R.drawable.ic_calories, report.totalSteps.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                 { st -> ctx.getString(R.string.calories, Util.formatKcal(Util.stepsToCalories(st), ctx)) },
-                pillColor(colorResource(R.color.colorFlame), 1f),
+                StepsyTheme.colors.accent,
             )
         }
     }
@@ -673,8 +681,8 @@ private fun HeroSection(report: PeriodReport, singleDay: Boolean, animate: Boole
 @Composable
 private fun MilestoneCards(items: List<MilestoneRecord>) {
     val ctx = LocalContext.current
-    val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(18.dp)
+    val c = StepsyTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.chunked(4).forEach { rowItems ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -682,7 +690,8 @@ private fun MilestoneCards(items: List<MilestoneRecord>) {
                     Column(
                         Modifier.weight(1f).height(80.dp)
                             .clip(shape)
-                            .background(cs.onSurface.copy(alpha = 0.06f))
+                            .background(c.card)
+                            .then(if (c.outlined) Modifier.border(1.dp, c.cardOutline, shape) else Modifier)
                             .padding(top = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
@@ -875,7 +884,7 @@ private fun StatsBlock(report: PeriodReport, fmt: SimpleDateFormat, animate: Boo
         {
             Icon(
                 painterResource(R.drawable.ic_star_filled), null,
-                tint = colorResource(R.color.colorSpecial),
+                tint = StepsyTheme.colors.special,
                 modifier = Modifier.size(14.dp),
             )
             Spacer(Modifier.width(6.dp))
@@ -931,11 +940,11 @@ private fun RangePresetPill(label: String, selected: Boolean, onClick: () -> Uni
         label,
         fontSize = 14.sp,
         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-        color = if (selected) StepsyTheme.colors.background else StepsyTheme.colors.accent,
+        color = if (selected) StepsyTheme.colors.onAccent else StepsyTheme.colors.accent,
         maxLines = 1,
         modifier = Modifier
             .clip(CircleShape)
-            .background(if (selected) MaterialTheme.colorScheme.onSurface else StepsyTheme.colors.muted)
+            .background(if (selected) StepsyTheme.colors.accentBright else StepsyTheme.colors.muted)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 7.dp),
     )
@@ -1031,7 +1040,8 @@ private fun CustomRangeDialog(
 
 @Composable
 private fun SkeletonLoading() {
-    val bed = StepsyTheme.colors.dialogSurface
+    val c = StepsyTheme.colors
+    val bed = if (c.flat) c.pillOutline else c.dialogSurface
     Column(
         Modifier.fillMaxWidth().padding(top = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
