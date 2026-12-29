@@ -109,6 +109,7 @@
     <string name="streak_record">最长连续%1$s+步记录</string>
     <string name="top_3_days">前 3 天</string>
     <string name="best_week">最佳周</string>
+    <string name="best_hour">最佳小时</string>
     <string name="records_goal_reached">达成目标</string>
     <string name="records_percent_of_days">占全部天数的 %1$d%%</string>
     <string name="since_date">自 %1$s 起</string>

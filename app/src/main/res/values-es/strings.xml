@@ -115,6 +115,7 @@
     <string name="streak_record">Racha más larga de más de %1$s pasos</string>
     <string name="top_3_days">Mejores 3 días</string>
     <string name="best_week">Mejor semana</string>
+    <string name="best_hour">Mejor hora</string>
     <string name="records_goal_reached">Meta alcanzada</string>
     <string name="records_percent_of_days">%1$d%% de todos los días</string>
     <string name="since_date">Desde %1$s</string>

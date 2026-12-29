@@ -133,6 +133,7 @@
     <string name="streak_record">أطول سلسلة تتجاوز %1$s خطوة</string>
     <string name="top_3_days">أفضل 3 أيام</string>
     <string name="best_week">أفضل أسبوع</string>
+    <string name="best_hour">أفضل ساعة</string>
     <string name="records_goal_reached">تحقيق الهدف</string>
     <string name="records_percent_of_days">%1$d%% من جميع الأيام</string>
     <string name="since_date">منذ %1$s</string>

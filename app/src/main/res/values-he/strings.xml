@@ -115,6 +115,7 @@
     <string name="streak_record">השיא הארוך ביותר של מעל %1$s צעדים</string>
     <string name="top_3_days">3 הימים הפעילים ביותר</string>
     <string name="best_week">השבוע הפעיל ביותר</string>
+    <string name="best_hour">השעה הפעילה ביותר</string>
     <string name="records_goal_reached">הגעה ליעד</string>
     <string name="records_percent_of_days">%1$d%% מכל הימים</string>
     <string name="since_date">מאז %1$s</string>

@@ -121,6 +121,7 @@
     <string name="streak_record">Najdłuższa seria %1$s+ kroków</string>
     <string name="top_3_days">Top 3 dni</string>
     <string name="best_week">Najlepszy tydzień</string>
+    <string name="best_hour">Najlepsza godzina</string>
     <string name="records_goal_reached">Cel osiągnięty</string>
     <string name="records_percent_of_days">%1$d%% wszystkich dni</string>
     <string name="since_date">Od %1$s</string>

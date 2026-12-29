@@ -109,6 +109,7 @@
     <string name="streak_record">Langste reeks van %1$s+ stappen</string>
     <string name="top_3_days">Beste 3 dagen</string>
     <string name="best_week">Beste week</string>
+    <string name="best_hour">Beste uur</string>
     <string name="records_goal_reached">Doel bereikt</string>
     <string name="records_percent_of_days">%1$d%% van alle dagen</string>
     <string name="since_date">Sinds %1$s</string>

@@ -109,6 +109,7 @@
     <string name="streak_record">Най-дългата поредица от ≥ %1$s крачки</string>
     <string name="top_3_days">Топ 3 дни</string>
     <string name="best_week">Най-добра седмица</string>
+    <string name="best_hour">Най-добър час</string>
     <string name="records_goal_reached">Постигната цел</string>
     <string name="records_percent_of_days">%1$d%% от всички дни</string>
     <string name="since_date">От %1$s</string>

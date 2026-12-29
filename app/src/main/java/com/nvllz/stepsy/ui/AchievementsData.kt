@@ -1,6 +1,7 @@
 package com.nvllz.stepsy.ui
 
 import com.nvllz.stepsy.util.AchievementResults
+import com.nvllz.stepsy.util.BestHourRecord
 import com.nvllz.stepsy.util.Database
 import com.nvllz.stepsy.util.DayRecord
 import com.nvllz.stepsy.util.MilestoneRecord
@@ -20,12 +21,17 @@ internal fun computeResults(db: Database, goal: Int, firstDow: Int): Achievement
     val first = db.firstEntry
     val last = db.lastEntry
     if (first.isNullOrEmpty() || last.isNullOrEmpty()) return AchievementResults.empty(goal, firstDow)
-    return buildResults(db.getEntries(first, last), goal, firstDow)
+    return buildResults(db.getEntries(first, last), goal, firstDow, db.loadBestSlot())
 }
 
 private class WeekAcc(var steps: Int, val first: LocalDate, var last: LocalDate)
 
-private fun buildResults(entries: List<Database.Entry>, goal: Int, calendarFirstDow: Int): AchievementResults {
+private fun buildResults(
+    entries: List<Database.Entry>,
+    goal: Int,
+    calendarFirstDow: Int,
+    bestSlot: Triple<String, Int, Int>?,
+): AchievementResults {
     val days = TreeMap<LocalDate, Int>()
     for (e in entries) {
         val date = parseIsoDate(e.date) ?: continue
@@ -91,6 +97,11 @@ private fun buildResults(entries: List<Database.Entry>, goal: Int, calendarFirst
     val s = bestStart
     val e = bestEnd
     val streakRecord = if (longest > 0 && s != null && e != null) StreakRecord(longest, s.toString(), e.toString()) else null
+    val bestHour = bestSlot?.let { (date, hour, steps) ->
+        if (steps > 0 && hour in 0 until Database.SLOT_COUNT && parseIsoDate(date) != null) {
+            BestHourRecord(hour, steps, date)
+        } else null
+    }
 
     return AchievementResults(
         dailyGoal = goal,
@@ -103,6 +114,7 @@ private fun buildResults(entries: List<Database.Entry>, goal: Int, calendarFirst
         top3Days = top3,
         bestWeek = bestWeek,
         bestMonth = bestMonth,
+        bestHour = bestHour,
         longestStreak = streakRecord,
         milestones = milestones,
     )

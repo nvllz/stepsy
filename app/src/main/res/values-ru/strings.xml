@@ -121,6 +121,7 @@
     <string name="streak_record">Самая длинная серия из %1$s+ шагов</string>
     <string name="top_3_days">Топ-3 дня</string>
     <string name="best_week">Лучшая неделя</string>
+    <string name="best_hour">Лучший час</string>
     <string name="records_goal_reached">Цель достигнута</string>
     <string name="records_percent_of_days">%1$d%% всех дней</string>
     <string name="since_date">С %1$s</string>

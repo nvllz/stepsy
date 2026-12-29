@@ -112,6 +112,7 @@
     <string name="streak_record">Longest %1$s+ steps streak</string>
     <string name="top_3_days">Top 3 days</string>
     <string name="best_week">Best week</string>
+    <string name="best_hour">Best hour</string>
     <string name="records_goal_reached">Goal reached</string>
     <string name="records_percent_of_days">%1$d%% of all days</string>
     <string name="since_date">Since %1$s</string>

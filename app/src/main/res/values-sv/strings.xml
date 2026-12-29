@@ -109,6 +109,7 @@
     <string name="streak_record">Längsta serien med %1$s+ steg</string>
     <string name="top_3_days">Topp 3 dagar</string>
     <string name="best_week">Bästa veckan</string>
+    <string name="best_hour">Bästa timmen</string>
     <string name="records_goal_reached">Mål uppnått</string>
     <string name="records_percent_of_days">%1$d%% av alla dagar</string>
     <string name="since_date">Sedan %1$s</string>

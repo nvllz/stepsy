@@ -109,6 +109,7 @@
     <string name="streak_record">Rentetan %1$s+ langkah terpanjang</string>
     <string name="top_3_days">3 hari terbaik</string>
     <string name="best_week">Minggu terbaik</string>
+    <string name="best_hour">Jam terbaik</string>
     <string name="records_goal_reached">Target tercapai</string>
     <string name="records_percent_of_days">%1$d%% dari semua hari</string>
     <string name="since_date">Sejak %1$s</string>

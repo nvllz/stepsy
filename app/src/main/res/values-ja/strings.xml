@@ -109,6 +109,7 @@
     <string name="streak_record">%1$s歩以上の最長連続記録</string>
     <string name="top_3_days">上位3日間</string>
     <string name="best_week">一番歩いた週</string>
+    <string name="best_hour">一番歩いた1時間</string>
     <string name="records_goal_reached">目標達成</string>
     <string name="records_percent_of_days">全日数の%1$d%%</string>
     <string name="since_date">%1$s から</string>

@@ -242,6 +242,19 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
         return rows
     }
 
+    internal fun loadBestSlot(): Triple<String, Int, Int>? {
+        var best: Triple<String, Int, Int>? = null
+        readableDatabase.rawQuery(
+            "SELECT date, slot, steps FROM $SLOTS_TABLE WHERE slot >= 0 AND slot < ? AND steps > 0 ORDER BY steps DESC, date ASC, slot ASC LIMIT 1",
+            arrayOf(SLOT_COUNT.toString()),
+        ).use { c ->
+            if (c.moveToFirst()) {
+                best = Triple(c.getString(0), c.getInt(1), c.getInt(2))
+            }
+        }
+        return best
+    }
+
     internal fun loadAdjustAll(): List<Triple<String, Int, Int>> {
         val rows = mutableListOf<Triple<String, Int, Int>>()
         val cursor = readableDatabase.query(

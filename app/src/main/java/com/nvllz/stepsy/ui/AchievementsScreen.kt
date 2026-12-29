@@ -128,6 +128,8 @@ internal fun AchievementsScreen(
     val ctx = LocalContext.current
     val goalFlow = remember { AppPreferences.dailyGoalTargetFlow() }
     val goal by goalFlow.collectAsStateWithLifecycle(remember { AppPreferences.dailyGoalTarget })
+    val hourlyFlow = remember { AppPreferences.hourlyBreakdownFlow() }
+    val hourlyEnabled by hourlyFlow.collectAsStateWithLifecycle(remember { AppPreferences.hourlyBreakdown })
     val firstDow = remember { AppPreferences.firstDayOfWeek }
 
     val app = ctx.applicationContext
@@ -230,6 +232,7 @@ internal fun AchievementsScreen(
     val labels = listOf(
         stringResource(R.string.best_week),
         stringResource(R.string.most_walked_month),
+        stringResource(R.string.best_hour),
         stringResource(R.string.streak_record, NumberFormat.getIntegerInstance().format(goal)),
         stringResource(R.string.records_goal_reached),
     )
@@ -261,10 +264,22 @@ internal fun AchievementsScreen(
                     note = noData,
                 ),
             )
+            if (hourlyEnabled) {
+                val best = r.bestHour
+                add(
+                    RecordStat(
+                        labels[2], best?.steps, best?.let { stepsWord(it.steps) } ?: "",
+                        best?.let {
+                            "${Util.timeLabel(ctx, it.hour * 60)}-${Util.timeLabel(ctx, (it.hour + 1) * 60)} · ${date(it.date)}"
+                        },
+                        note = noData,
+                    ),
+                )
+            }
             if (goal > 0) {
                 add(
                     RecordStat(
-                        labels[2], days.takeIf { goalKnown }, daysWord(days),
+                        labels[3], days.takeIf { goalKnown }, daysWord(days),
                         r.longestStreak?.let {
                             if (it.days > 1) range(it.startDate, it.endDate) else date(it.endDate)
                         },
@@ -273,7 +288,7 @@ internal fun AchievementsScreen(
                 )
                 add(
                     RecordStat(
-                        labels[3], r.goalReachedDays.takeIf { goalKnown }, daysWord(r.goalReachedDays),
+                        labels[4], r.goalReachedDays.takeIf { goalKnown }, daysWord(r.goalReachedDays),
                         if (!goalKnown) null
                         else stringResource(R.string.records_percent_of_days, goalPercent),
                         note = loading,

@@ -109,6 +109,7 @@
     <string name="streak_record">%1$s+ পদক্ষেপের দীর্ঘতম ধারাবাহিকতা</string>
     <string name="top_3_days">সেরা ৩ দিন</string>
     <string name="best_week">সেরা সপ্তাহ</string>
+    <string name="best_hour">সেরা ঘণ্টা</string>
     <string name="records_goal_reached">লক্ষ্য পূরণ</string>
     <string name="records_percent_of_days">সব দিনের %1$d%%</string>
     <string name="since_date">%1$s থেকে</string>

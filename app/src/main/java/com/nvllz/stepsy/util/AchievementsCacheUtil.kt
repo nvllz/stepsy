@@ -9,6 +9,7 @@ import org.json.JSONObject
 data class DayRecord(val date: String, val steps: Int)
 data class RangeRecord(val steps: Int, val startDate: String, val endDate: String)
 data class MonthRecord(val yearMonth: String, val steps: Int)
+data class BestHourRecord(val hour: Int, val steps: Int, val date: String)
 data class StreakRecord(val days: Int, val startDate: String, val endDate: String)
 data class MilestoneRecord(val milestone: Int, val date: String)
 
@@ -23,6 +24,7 @@ data class AchievementResults(
     val top3Days: List<DayRecord>,
     val bestWeek: RangeRecord?,
     val bestMonth: MonthRecord?,
+    val bestHour: BestHourRecord?,
     val longestStreak: StreakRecord?,
     val milestones: List<MilestoneRecord>
 ) {
@@ -40,6 +42,7 @@ data class AchievementResults(
             top3Days = emptyList(),
             bestWeek = null,
             bestMonth = null,
+            bestHour = null,
             longestStreak = null,
             milestones = emptyList(),
         )
@@ -51,7 +54,7 @@ object AchievementsCacheUtil {
     private const val PREF_NAME = "achievements_cache"
     private const val LEGACY_PREF_NAME = "goals_cache"
     private const val KEY_PAYLOAD = "payload"
-    private const val SCHEMA_VERSION = 4
+    private const val SCHEMA_VERSION = 5
     private const val KEY_SEEN = "seen_milestones"
 
     private val ISO_DATE = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
@@ -115,6 +118,9 @@ object AchievementsCacheUtil {
         r.bestMonth?.let {
             o.put("bestMonth", JSONObject().put("ym", it.yearMonth).put("steps", it.steps))
         }
+        r.bestHour?.let {
+            o.put("bestHour", JSONObject().put("hour", it.hour).put("steps", it.steps).put("date", it.date))
+        }
         r.longestStreak?.let {
             o.put("streak", JSONObject().put("days", it.days).put("start", it.startDate).put("end", it.endDate))
         }
@@ -141,6 +147,13 @@ object AchievementsCacheUtil {
             },
             bestMonth = o.optObject("bestMonth")?.let {
                 MonthRecord(it.yearMonth("ym"), it.nonNegInt("steps"))
+            },
+            bestHour = o.optObject("bestHour")?.let {
+                BestHourRecord(
+                    hour = it.getInt("hour").also { h -> require(h in 0 until Database.SLOT_COUNT) { "bad hour" } },
+                    steps = it.nonNegInt("steps"),
+                    date = it.isoDate("date"),
+                )
             },
             longestStreak = o.optObject("streak")?.let {
                 StreakRecord(it.nonNegInt("days"), it.isoDate("start"), it.isoDate("end"))

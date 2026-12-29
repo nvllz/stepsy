@@ -109,6 +109,7 @@
     <string name="streak_record">En Uzun %1$s+ Adım Serisi</string>
     <string name="top_3_days">En iyi 3 gün</string>
     <string name="best_week">En iyi hafta</string>
+    <string name="best_hour">En iyi saat</string>
     <string name="records_goal_reached">Hedefe ulaşıldı</string>
     <string name="records_percent_of_days">Tüm günlerin %%%1$d kadarı</string>
     <string name="since_date">%1$s tarihinden beri</string>
