@@ -6,16 +6,22 @@ import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -57,6 +64,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -94,9 +103,12 @@ import com.nvllz.stepsy.util.GoalNotificationWorker
 import com.nvllz.stepsy.util.NotificationChannels
 import com.nvllz.stepsy.util.Util
 import com.nvllz.stepsy.util.WidgetManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.NumberFormat
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 @Composable
@@ -202,7 +214,12 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         ) {
             Spacer(Modifier.height(8.dp))
-            GoalHero(goal = goal, onEdit = { editingGoal = true }, onPick = ::setGoal)
+            GoalHero(
+                goal = goal,
+                steps = steps,
+                onEdit = { editingGoal = true },
+                onPick = ::setGoal,
+            )
 
             AnimatedVisibility(
                 visible = goal > 0,
@@ -535,9 +552,33 @@ private fun blockedChannels(ctx: Context): Map<String, Boolean> =
 
 private fun Float.toPercent(): Int = (this * 100).roundToInt()
 
+private const val GOAL_ENTER_MS = 250
+private const val GOAL_EXIT_MS = 200
+private const val GOAL_PILL_LAYOUT_MS = 60
+
+private data class GoalPastStats(val reachedTimes: Int, val streakDays: Int)
+
+private fun Map<LocalDate, Int>.goalStats(goal: Int, today: LocalDate): GoalPastStats {
+    var reached = 0
+    for ((date, daySteps) in this) if (date < today && daySteps >= goal) reached++
+    var streak = 0
+    var day = today.minusDays(1)
+    while ((this[day] ?: 0) >= goal) {
+        streak++
+        day = day.minusDays(1)
+    }
+    return GoalPastStats(reached, streak)
+}
+
 @Composable
-private fun GoalHero(goal: Int, onEdit: () -> Unit, onPick: (Int) -> Unit) {
+private fun GoalHero(
+    goal: Int,
+    steps: Int,
+    onEdit: () -> Unit,
+    onPick: (Int) -> Unit,
+) {
     val ctx = LocalContext.current
+    val c = StepsyTheme.colors
     val off = stringResource(R.string.goal_preset_off)
     val custom = stringResource(R.string.goal_preset_custom)
     val presets = Util.GOAL_PRESETS.zip(
@@ -546,6 +587,32 @@ private fun GoalHero(goal: Int, onEdit: () -> Unit, onPick: (Int) -> Unit) {
     val isPreset = presets.any { it.first == goal }
     val selected = if (isPreset) goal else -1
     val options = presets + (-1 to custom)
+    var history by remember { mutableStateOf<Map<LocalDate, Int>?>(null) }
+    var heroShownGoal by remember { mutableIntStateOf(goal) }
+    var heroShownSteps by remember { mutableIntStateOf(steps) }
+    if (goal > 0) {
+        heroShownGoal = goal
+        heroShownSteps = steps
+    }
+    LaunchedEffect(Unit) {
+        history = withContext(Dispatchers.IO) { stepsByDay(ctx) }
+    }
+    val displayGoal = if (goal > 0) goal else heroShownGoal
+    val pastStats = remember(history, displayGoal) {
+        val days = history
+        if (days == null || displayGoal <= 0) null
+        else days.goalStats(displayGoal, Util.logicalToday())
+    }
+    val shownTodayReached = displayGoal > 0 && heroShownSteps >= displayGoal
+    val reachedTimes = pastStats?.let { it.reachedTimes + if (shownTodayReached) 1 else 0 }
+    val streakDays = pastStats?.let { it.streakDays + if (shownTodayReached) 1 else 0 } ?: 0
+    val showStreak = streakDays > 1
+    var pillShownStreakDays by remember { mutableIntStateOf(streakDays) }
+    var pillShownTodayReached by remember { mutableStateOf(shownTodayReached) }
+    if (showStreak) {
+        pillShownStreakDays = streakDays
+        pillShownTodayReached = shownTodayReached
+    }
 
     Panel(
         Modifier.clip(RoundedCornerShape(24.dp)).clickable(
@@ -558,12 +625,11 @@ private fun GoalHero(goal: Int, onEdit: () -> Unit, onPick: (Int) -> Unit) {
             Modifier.fillMaxWidth().padding(vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            var heroShownGoal by remember { mutableIntStateOf(goal) }
-            if (goal > 0) heroShownGoal = goal
             AnimatedContent(
                 targetState = goal > 0,
                 transitionSpec = {
-                    (fadeIn(tween(250)) + scaleIn(tween(250), initialScale = 0.95f)) togetherWith fadeOut(tween(200))
+                    (fadeIn(tween(GOAL_ENTER_MS)) + scaleIn(tween(GOAL_ENTER_MS), initialScale = 0.95f)) togetherWith
+                            fadeOut(tween(GOAL_EXIT_MS))
                 },
                 contentAlignment = Alignment.Center,
                 label = "goalState",
@@ -576,24 +642,39 @@ private fun GoalHero(goal: Int, onEdit: () -> Unit, onPick: (Int) -> Unit) {
                         CountText(
                             heroShownGoal, Util::formatSteps,
                             TextStyle(
-                                fontSize = 48.sp, lineHeight = 52.sp, fontWeight = FontWeight.Bold,
+                                fontSize = 52.sp, lineHeight = 56.sp, fontWeight = FontWeight.Bold,
                                 fontFamily = Chivo,
                                 fontFeatureSettings = "tnum",
                                 textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.onSurface,
                             ),
+                            duration = GOAL_ENTER_MS,
                         )
                         Text(
                             pluralStringResource(R.plurals.steps_word, heroShownGoal).uppercase(),
                             fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold,
-                            color = StepsyTheme.colors.accent, modifier = Modifier.offset(y = (-2).dp),
+                            color = c.accent, modifier = Modifier.offset(y = (-2).dp),
                         )
                     } else {
+                        Box(
+                            Modifier.size(56.dp).clip(CircleShape)
+                                .then(if (c.flat) Modifier else Modifier.background(c.muted))
+                                .then(if (c.outlined) Modifier.border(1.dp, c.controlOutline, CircleShape) else Modifier),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_target),
+                                null,
+                                tint = c.accent,
+                                modifier = Modifier.size(30.dp),
+                            )
+                        }
                         Text(
                             stringResource(R.string.daily_goal_none),
                             fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold,
                             fontFamily = Chivo, textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(top = 8.dp),
                         )
                     }
                 }
@@ -605,6 +686,94 @@ private fun GoalHero(goal: Int, onEdit: () -> Unit, onPick: (Int) -> Unit) {
                 chipPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
                 modifier = Modifier.padding(top = 16.dp),
             )
+            AnimatedVisibility(
+                visible = goal > 0,
+                enter = fadeIn(tween(GOAL_ENTER_MS)) + expandVertically(tween(GOAL_ENTER_MS)),
+                exit = fadeOut(tween(GOAL_EXIT_MS)) + shrinkVertically(tween(GOAL_EXIT_MS)),
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().padding(top = 10.dp).height(22.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (history != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AnimatedContent(
+                                targetState = reachedTimes,
+                                transitionSpec = {
+                                    fadeIn(tween(GOAL_ENTER_MS)) togetherWith fadeOut(tween(GOAL_EXIT_MS))
+                                },
+                                contentAlignment = Alignment.Center,
+                                label = "goalReachedFooter",
+                            ) { times ->
+                                if (times != null) {
+                                    Text(
+                                        pluralStringResource(R.plurals.goal_reached_times, times, times),
+                                        fontSize = 12.sp, lineHeight = 16.sp,
+                                        color = c.accent.copy(alpha = 0.7f),
+                                    )
+                                }
+                            }
+                            AnimatedVisibility(
+                                visible = showStreak,
+                                enter = fadeIn(tween(GOAL_ENTER_MS)) +
+                                        scaleIn(tween(GOAL_ENTER_MS), initialScale = 0.5f) +
+                                        expandHorizontally(tween(GOAL_PILL_LAYOUT_MS), expandFrom = Alignment.Start),
+                                exit = fadeOut(tween(GOAL_EXIT_MS)) +
+                                        scaleOut(tween(GOAL_EXIT_MS), targetScale = 0.5f) +
+                                        shrinkHorizontally(
+                                            tween(
+                                                durationMillis = GOAL_PILL_LAYOUT_MS,
+                                                delayMillis = GOAL_EXIT_MS - GOAL_PILL_LAYOUT_MS,
+                                            ),
+                                            shrinkTowards = Alignment.Start,
+                                        ),
+                            ) {
+                                val description = pluralStringResource(
+                                    R.plurals.streak_segment_description, pillShownStreakDays, pillShownStreakDays,
+                                )
+                                Row(
+                                    Modifier
+                                        .padding(start = 8.dp)
+                                        .clearAndSetSemantics { contentDescription = description }
+                                        .clip(CircleShape)
+                                        .background(c.accentBright)
+                                        .padding(start = 5.dp, end = 7.dp, top = 2.dp, bottom = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    AnimatedContent(
+                                        targetState = pillShownTodayReached,
+                                        modifier = Modifier.padding(end = 3.dp),
+                                        transitionSpec = {
+                                            (fadeIn(tween(GOAL_ENTER_MS)) +
+                                                    scaleIn(tween(GOAL_ENTER_MS), initialScale = 0.4f)) togetherWith
+                                                    (fadeOut(tween(GOAL_EXIT_MS)) +
+                                                            scaleOut(tween(GOAL_EXIT_MS), targetScale = 0.4f))
+                                        },
+                                        contentAlignment = Alignment.Center,
+                                        label = "goalStreakStar",
+                                    ) { reached ->
+                                        Icon(
+                                            painterResource(
+                                                if (reached) R.drawable.ic_star_filled else R.drawable.ic_star,
+                                            ),
+                                            null,
+                                            tint = c.onAccent,
+                                            modifier = Modifier.size(12.dp),
+                                        )
+                                    }
+                                    Text(
+                                        pluralStringResource(
+                                            R.plurals.days_with_count, pillShownStreakDays, pillShownStreakDays,
+                                        ),
+                                        fontSize = 12.sp, lineHeight = 16.sp,
+                                        fontWeight = FontWeight.Bold, color = c.onAccent,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

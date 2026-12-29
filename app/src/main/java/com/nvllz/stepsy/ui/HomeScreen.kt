@@ -104,6 +104,9 @@ private fun monthIndex(s: Selection): Int? =
 private val chartControlsPadding = 4.dp
 private val chartToggleGap = 12.dp
 private val chartToggleSize = 32.dp
+private const val STREAK_ENTER_MS = 250
+private const val STREAK_EXIT_MS = 120
+private const val STREAK_PILL_LAYOUT_MS = 60
 
 @Composable
 private fun <T> rememberRefreshed(vararg keys: Any?, compute: () -> T): T {
@@ -821,10 +824,19 @@ internal fun HomeScreen(
 
                                     AnimatedVisibility(
                                         visible = showStreak,
-                                        enter = scaleIn(initialScale = 0.5f) +
-                                                expandHorizontally(expandFrom = Alignment.Start),
-                                        exit = scaleOut(targetScale = 0.5f) +
-                                                shrinkHorizontally(shrinkTowards = Alignment.Start),
+                                        enter = scaleIn(tween(STREAK_ENTER_MS), initialScale = 0.5f) +
+                                                expandHorizontally(
+                                                    tween(STREAK_PILL_LAYOUT_MS),
+                                                    expandFrom = Alignment.Start,
+                                                ),
+                                        exit = scaleOut(tween(STREAK_EXIT_MS), targetScale = 0.5f) +
+                                                shrinkHorizontally(
+                                                    tween(
+                                                        durationMillis = STREAK_PILL_LAYOUT_MS,
+                                                        delayMillis = STREAK_EXIT_MS - STREAK_PILL_LAYOUT_MS,
+                                                    ),
+                                                    shrinkTowards = Alignment.Start,
+                                                ),
                                     ) {
                                         val days = if (streakCount > 1) streakCount else lastStreak
                                         val description = pluralStringResource(
