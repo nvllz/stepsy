@@ -92,6 +92,11 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation "androidx.work:work-runtime-ktx:2.10.1"
+    // Health Connect is available in both FOSS and Full variants; it does not depend on Play Services.
+    implementation "androidx.health.connect:connect-client:1.1.0"
+    implementation "com.google.guava:guava:33.8.0-android"
+
+    testImplementation 'junit:junit:4.13.2'
 
     fullImplementation 'com.google.android.gms:play-services-base:18.11.1'
     fullImplementation 'com.google.android.gms:play-services-location:21.4.0'

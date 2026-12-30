@@ -63,6 +63,13 @@ object AppPreferences {
         val HINTS_DISABLED                       = booleanPreferencesKey("hints_disabled")
         val ONBOARDING_COMPLETED                 = booleanPreferencesKey("onboarding_completed")
         val SETUP_CARD_DISMISSED                 = stringSetPreferencesKey("setup_card_dismissed")
+        val HEALTH_CONNECT_ENABLED               = booleanPreferencesKey("health_connect_enabled")
+        val STEP_DATA_SOURCE                     = stringPreferencesKey("step_data_source")
+        val HEALTH_CONNECT_WAS_CONNECTED         = booleanPreferencesKey("health_connect_was_connected")
+        val HEALTH_CONNECT_STEPS                 = intPreferencesKey("health_connect_steps")
+        val HEALTH_CONNECT_DATE                  = stringPreferencesKey("health_connect_date")
+        val BUILT_IN_SENSOR_STEPS                = intPreferencesKey("built_in_sensor_steps")
+        val BUILT_IN_SENSOR_DATE                 = stringPreferencesKey("built_in_sensor_date")
     }
 
     val EXPORT_EXCLUDED_KEYS: Set<String> = setOf(
@@ -72,6 +79,8 @@ object AppPreferences {
         "last_prompt_shown_ms", "hints_seen", "hints_disabled",
         "backup_location_uri", "backup_frequency", "backup_retention",
         "day_start_prev_hour", "day_start_switch_ms",
+        "health_connect_enabled", "step_data_source", "health_connect_was_connected",
+        "health_connect_steps", "health_connect_date", "built_in_sensor_steps", "built_in_sensor_date",
     )
 
     lateinit var dataStore: DataStore<Preferences>
@@ -120,6 +129,59 @@ object AppPreferences {
     var isPaused: Boolean
         get() = runBlocking { isPausedFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.IS_PAUSED] = value } }
+
+    fun healthConnectEnabledFlow(): Flow<Boolean> =
+        dataStore.data.map { it[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false }
+
+    var healthConnectEnabled: Boolean
+        get() = runBlocking { healthConnectEnabledFlow().first() }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_ENABLED] = value } }
+
+    fun stepDataSourceFlow(): Flow<StepDataSource> =
+        dataStore.data.map { StepDataSource.fromKey(it[PreferenceKeys.STEP_DATA_SOURCE]) }
+
+    var stepDataSource: StepDataSource
+        get() = runBlocking { stepDataSourceFlow().first() }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.STEP_DATA_SOURCE] = value.key } }
+
+    val isHealthConnectSelected: Boolean
+        get() = healthConnectEnabled && stepDataSource == StepDataSource.HEALTH_CONNECT
+
+    var healthConnectWasConnected: Boolean
+        get() = runBlocking {
+            dataStore.data.map { it[PreferenceKeys.HEALTH_CONNECT_WAS_CONNECTED] ?: false }.first()
+        }
+        set(value) = runBlocking {
+            dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_WAS_CONNECTED] = value }
+        }
+
+    var healthConnectSteps: Int
+        get() = runBlocking {
+            dataStore.data.map { it[PreferenceKeys.HEALTH_CONNECT_STEPS] ?: 0 }.first()
+        }
+        set(value) = runBlocking {
+            dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_STEPS] = value.coerceAtLeast(0) }
+        }
+
+    var healthConnectDate: String
+        get() = runBlocking {
+            dataStore.data.map { it[PreferenceKeys.HEALTH_CONNECT_DATE] ?: "" }.first()
+        }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_DATE] = value } }
+
+    var builtInSensorSteps: Int
+        get() = runBlocking {
+            dataStore.data.map { it[PreferenceKeys.BUILT_IN_SENSOR_STEPS] ?: 0 }.first()
+        }
+        set(value) = runBlocking {
+            dataStore.edit { it[PreferenceKeys.BUILT_IN_SENSOR_STEPS] = value.coerceAtLeast(0) }
+        }
+
+    var builtInSensorDate: String
+        get() = runBlocking {
+            dataStore.data.map { it[PreferenceKeys.BUILT_IN_SENSOR_DATE] ?: "" }.first()
+        }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.BUILT_IN_SENSOR_DATE] = value } }
 
     fun dateFlow(): Flow<String> = dataStore.data.map { prefs ->
         val raw = prefs.asMap()

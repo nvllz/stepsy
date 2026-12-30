@@ -108,6 +108,7 @@ internal class MainActivity : AppCompatActivity() {
         val launchTheme = remember { AppPreferences.theme }
         val launchFirstDay = remember { AppPreferences.firstDayOfWeek }
         var canTrack by remember { mutableStateOf(ctx.canTrackSteps()) }
+        var healthConnectSelected by remember { mutableStateOf(AppPreferences.isHealthConnectSelected) }
         var onboarding by remember { mutableStateOf(!AppPreferences.onboardingCompleted) }
         var snapshotTick by remember { mutableIntStateOf(0) }
         val initial = remember(snapshotTick) { StepSnapshot(AppPreferences.steps, AppPreferences.isPaused) }
@@ -117,15 +118,31 @@ internal class MainActivity : AppCompatActivity() {
             canTrack = ctx.canTrackSteps()
             if (result == TrackingAccess.Ask.BLOCKED) TrackingAccess.open(ctx, TrackingAccess.appSettingsIntent(ctx))
         }
-        val stepsBlocked = remember(canTrack) { !canTrack && TrackingAccess.stepPermissionMissing(ctx) }
+        val stepsBlocked = remember(canTrack, healthConnectSelected) {
+            !canTrack && !healthConnectSelected && TrackingAccess.stepPermissionMissing(ctx)
+        }
         var launchPrefs by remember { mutableStateOf(readDisplayPrefs()) }
         LifecycleResumeEffect(Unit) {
             canTrack = ctx.canTrackSteps()
+            val selectedHealthConnectNow = AppPreferences.isHealthConnectSelected
+            if (healthConnectSelected != selectedHealthConnectNow) snapshotTick++
+            healthConnectSelected = selectedHealthConnectNow
+            if (healthConnectSelected) {
+                runCatching {
+                    ContextCompat.startForegroundService(
+                        ctx,
+                        Intent(ctx, MotionService::class.java).setAction(MotionService.ACTION_REFRESH_HEALTH_CONNECT),
+                    )
+                }
+            }
             if (Util.todayDateString() != lastDate || (!onboarding && readDisplayPrefs() != launchPrefs)) recreate()
             onPauseOrDispose {}
         }
 
-        val flow = remember(canTrack, if (canTrack) null else initial) { if (canTrack) StepUpdates.flow(ctx) else flowOf(initial) }
+        val canReceiveStepUpdates = canTrack || healthConnectSelected
+        val flow = remember(canReceiveStepUpdates, if (canReceiveStepUpdates) null else initial) {
+            if (canReceiveStepUpdates) StepUpdates.flow(ctx) else flowOf(initial)
+        }
         val live by flow.collectAsStateWithLifecycle(initial)
         LaunchedEffect(live) { pending = null }
         val paused = pending ?: live.paused
