@@ -25,6 +25,14 @@
         <item quantity="one">%d dag</item>
         <item quantity="other">%d dagar</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="one">%d tim</item>
+        <item quantity="other">%d tim</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">Denna vecka</string>
@@ -209,6 +217,10 @@
     <string name="section_export">Exportera</string>
     <string name="backup_retention_all">Alla</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">Automatisk backup</string>
+    <string name="backup_summary_off">Tryck för att ställa in automatisk backup</string>
+    <string name="backup_summary_next">Nästa backup om %1$s</string>
+    <string name="backup_time_less_than_minute">mindre än en minut</string>
     <string name="cannot_open_file">Kan ej öppna fil</string>
     <string name="import_result">Importerade %1$d inmatningar (%2$d misslyckades). %3$s</string>
     <string name="today_steps_set">Dagens steg satta på %1$d.</string>

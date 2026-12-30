@@ -25,6 +25,14 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="one">%d hr</item>
+        <item quantity="other">%d hrs</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d mins</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">This week</string>
@@ -235,6 +243,10 @@
     <string name="section_export">Export</string>
     <string name="backup_retention_all">All</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">Auto backup</string>
+    <string name="backup_summary_off">Tap to set up automatic backups</string>
+    <string name="backup_summary_next">Next backup in %1$s</string>
+    <string name="backup_time_less_than_minute">less than a minute</string>
     <string name="cannot_open_file">Cannot open file</string>
     <string name="import_result">Imported %1$d entries (%2$d failed). %3$s</string>
     <string name="today_steps_set">Today\'s steps set to %1$d.</string>

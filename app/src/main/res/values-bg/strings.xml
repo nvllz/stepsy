@@ -25,6 +25,14 @@
         <item quantity="one">%d ден</item>
         <item quantity="other">%d дни</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="one">%d час</item>
+        <item quantity="other">%d часа</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="one">%d мин</item>
+        <item quantity="other">%d мин</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">Тази седмица</string>
@@ -209,6 +217,10 @@
     <string name="section_export">Изнасяне</string>
     <string name="backup_retention_all">Всички</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">Автоматично резервно копие</string>
+    <string name="backup_summary_off">Докоснете, за да настроите автоматично резервно копие</string>
+    <string name="backup_summary_next">Следващо резервно копие след %1$s</string>
+    <string name="backup_time_less_than_minute">по-малко от минута</string>
     <string name="cannot_open_file">Файлът не може да бъде отворен</string>
     <string name="import_result">Внесени са %1$d записа (%2$d неуспешни). %3$s</string>
     <string name="today_steps_set">Днешният брой крачки е зададен на %1$d.</string>

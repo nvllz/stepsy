@@ -33,6 +33,18 @@
         <item quantity="many">%d дней</item>
         <item quantity="other">%d дня</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="one">%d час</item>
+        <item quantity="few">%d часа</item>
+        <item quantity="many">%d часов</item>
+        <item quantity="other">%d часа</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="one">%d минуту</item>
+        <item quantity="few">%d минуты</item>
+        <item quantity="many">%d минут</item>
+        <item quantity="other">%d минуты</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">На этой неделе</string>
@@ -221,6 +233,10 @@
     <string name="section_export">Экспорт</string>
     <string name="backup_retention_all">Все</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">Автоматическое резервное копирование</string>
+    <string name="backup_summary_off">Нажмите, чтобы настроить автоматическое резервное копирование</string>
+    <string name="backup_summary_next">До следующей копии: %1$s</string>
+    <string name="backup_time_less_than_minute">меньше минуты</string>
     <string name="cannot_open_file">Не удаётся открыть файл</string>
     <string name="import_result">Импортировано: %1$d записей (%2$d не удалось). %3$s</string>
     <string name="today_steps_set">Сегодняшние шаги установлены на %1$d.</string>

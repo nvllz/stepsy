@@ -41,6 +41,22 @@
         <item quantity="many">%d يوماً</item>
         <item quantity="other">%d يوم</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="zero">%d ساعة</item>
+        <item quantity="one">%d ساعة</item>
+        <item quantity="two">%d ساعتان</item>
+        <item quantity="few">%d ساعات</item>
+        <item quantity="many">%d ساعة</item>
+        <item quantity="other">%d ساعة</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="zero">%d دقيقة</item>
+        <item quantity="one">%d دقيقة</item>
+        <item quantity="two">%d دقيقتان</item>
+        <item quantity="few">%d دقائق</item>
+        <item quantity="many">%d دقيقة</item>
+        <item quantity="other">%d دقيقة</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">هذا الأسبوع</string>
@@ -233,6 +249,10 @@
     <string name="section_export">تصدير</string>
     <string name="backup_retention_all">الكل</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">النسخ الاحتياطي التلقائي</string>
+    <string name="backup_summary_off">اضغط لإعداد النسخ الاحتياطي التلقائي</string>
+    <string name="backup_summary_next">النسخ الاحتياطي التالي خلال %1$s</string>
+    <string name="backup_time_less_than_minute">أقل من دقيقة</string>
     <string name="cannot_open_file">لا يمكن فتح الملف</string>
     <string name="import_result">%1$d مدخلات تم استيرادها (%2$d فشل). %3$s</string>
     <string name="today_steps_set">تم تعيين خطوات اليوم إلى %1$d.</string>

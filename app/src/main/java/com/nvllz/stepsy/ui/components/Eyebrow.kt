@@ -10,9 +10,16 @@ import androidx.compose.ui.unit.sp
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 
 @Composable
-fun Eyebrow(text: String, modifier: Modifier = Modifier, textAlign: TextAlign? = null, fontSize: TextUnit = 12.sp) {
+fun Eyebrow(
+    text: String,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign? = null,
+    fontSize: TextUnit = 12.sp,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+) {
     Text(
         text.uppercase(), fontSize = fontSize, letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold,
+        lineHeight = lineHeight,
         color = StepsyTheme.colors.accent,
         modifier = modifier, textAlign = textAlign,
     )

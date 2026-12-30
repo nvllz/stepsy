@@ -25,6 +25,14 @@
         <item quantity="one">%d 日</item>
         <item quantity="other">%d 日</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="one">%d 時間</item>
+        <item quantity="other">%d 時間</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="one">%d 分</item>
+        <item quantity="other">%d 分</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">今週</string>
@@ -209,6 +217,10 @@
     <string name="section_export">エクスポート</string>
     <string name="backup_retention_all">すべて</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">自動バックアップ</string>
+    <string name="backup_summary_off">タップして自動バックアップを設定</string>
+    <string name="backup_summary_next">次のバックアップまで %1$s</string>
+    <string name="backup_time_less_than_minute">1分未満</string>
     <string name="cannot_open_file">ファイルを開けません</string>
     <string name="import_result">%1$d 件のデータをインポートしました（%2$d 件失敗）。 %3$s</string>
     <string name="today_steps_set">今日の歩数を %1$d に設定しました</string>

@@ -29,6 +29,16 @@
         <item quantity="two">יומיים</item>
         <item quantity="other">%d ימים</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="one">שעה</item>
+        <item quantity="two">שעתיים</item>
+        <item quantity="other">%d שעות</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="one">דקה</item>
+        <item quantity="two">שתי דקות</item>
+        <item quantity="other">%d דקות</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">השבוע</string>
@@ -215,6 +225,10 @@
     <string name="section_export">ייצוא</string>
     <string name="backup_retention_all">הכול</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">גיבוי אוטומטי</string>
+    <string name="backup_summary_off">הקישו כדי להגדיר גיבוי אוטומטי</string>
+    <string name="backup_summary_next">הגיבוי הבא בעוד %1$s</string>
+    <string name="backup_time_less_than_minute">פחות מדקה</string>
     <string name="cannot_open_file">לא ניתן לפתוח את הקובץ</string>
     <string name="import_result">יובאו %1$d ערכים (%2$d נכשלו). %3$s</string>
     <string name="today_steps_set">ספירת הצעדים של היום הוגדרה להיות %1$d.</string>

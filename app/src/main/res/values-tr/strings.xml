@@ -25,6 +25,14 @@
         <item quantity="one">%d gün</item>
         <item quantity="other">%d gün</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="one">%d sa</item>
+        <item quantity="other">%d sa</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="one">%d dk</item>
+        <item quantity="other">%d dk</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">Bu hafta</string>
@@ -209,6 +217,10 @@
     <string name="section_export">Dışa aktar</string>
     <string name="backup_retention_all">Tümü</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">Otomatik yedekleme</string>
+    <string name="backup_summary_off">Otomatik yedeklemeyi ayarlamak için dokunun</string>
+    <string name="backup_summary_next">Sonraki yedeklemeye %1$s kaldı</string>
+    <string name="backup_time_less_than_minute">bir dakikadan az</string>
     <string name="cannot_open_file">Dosya açılamıyor</string>
     <string name="import_result">%1$d giriş içe aktarıldı (%2$d başarısız). %3$s</string>
     <string name="today_steps_set">Bugünkü adımlar %1$d olarak ayarlandı.</string>

@@ -29,6 +29,16 @@
         <item quantity="many">%d jours</item>
         <item quantity="other">%d jours</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="one">%d h</item>
+        <item quantity="many">%d h</item>
+        <item quantity="other">%d h</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="one">%d min</item>
+        <item quantity="many">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">Semaine en cours</string>
@@ -215,6 +225,10 @@
     <string name="section_export">Exporter</string>
     <string name="backup_retention_all">Toutes</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">Sauvegarde automatique</string>
+    <string name="backup_summary_off">Touchez pour configurer la sauvegarde automatique</string>
+    <string name="backup_summary_next">Prochaine sauvegarde dans %1$s</string>
+    <string name="backup_time_less_than_minute">moins d\'une minute</string>
     <string name="cannot_open_file">Impossible d’ouvrir le fichier</string>
     <string name="import_result">%1$d entrées importées (%2$d échouées). %3$s</string>
     <string name="today_steps_set">Le nombre de pas aujourd\'hui est défini à %1$d.</string>

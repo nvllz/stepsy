@@ -25,6 +25,14 @@
         <item quantity="one">%d দিন</item>
         <item quantity="other">%d দিন</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="one">%d ঘণ্টা</item>
+        <item quantity="other">%d ঘণ্টা</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="one">%d মিনিট</item>
+        <item quantity="other">%d মিনিট</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">এই সপ্তাহ</string>
@@ -209,6 +217,10 @@
     <string name="section_export">রপ্তানি</string>
     <string name="backup_retention_all">সবগুলো</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">স্বয়ংক্রিয় ব্যাকআপ</string>
+    <string name="backup_summary_off">স্বয়ংক্রিয় ব্যাকআপ সেট করতে ট্যাপ করুন</string>
+    <string name="backup_summary_next">পরবর্তী ব্যাকআপ %1$s পরে</string>
+    <string name="backup_time_less_than_minute">এক মিনিটেরও কম</string>
     <string name="cannot_open_file">ফাইল খোলা যাচ্ছে না</string>
     <string name="import_result">%1$d টি এন্ট্রি ইমপোর্ট হয়েছে (%2$d ব্যর্থ)। %3$s</string>
     <string name="today_steps_set">আজকের পদক্ষেপ %1$d এ সেট করা হয়েছে।</string>

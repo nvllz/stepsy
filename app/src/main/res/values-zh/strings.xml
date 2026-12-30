@@ -25,6 +25,14 @@
         <item quantity="one">%d 天</item>
         <item quantity="other">%d 天</item>
     </plurals>
+    <plurals name="hours_with_count">
+        <item quantity="one">%d 小时</item>
+        <item quantity="other">%d 小时</item>
+    </plurals>
+    <plurals name="minutes_with_count">
+        <item quantity="one">%d 分钟</item>
+        <item quantity="other">%d 分钟</item>
+    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">本周</string>
@@ -209,6 +217,10 @@
     <string name="section_export">导出</string>
     <string name="backup_retention_all">全部</string>
     <string name="next_backup_summary">%1$s · %2$s %3$s</string>
+    <string name="backup_summary_title">自动备份</string>
+    <string name="backup_summary_off">点按以设置自动备份</string>
+    <string name="backup_summary_next">距离下次备份还有 %1$s</string>
+    <string name="backup_time_less_than_minute">不到一分钟</string>
     <string name="cannot_open_file">无法打开文件</string>
     <string name="import_result">已导入 %1$d 组数据 (%2$d 组失败)。 %3$s</string>
     <string name="today_steps_set">今日的步数已设定为 %1$d 步。</string>
