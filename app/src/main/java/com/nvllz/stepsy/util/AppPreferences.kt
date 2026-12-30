@@ -68,6 +68,9 @@ object AppPreferences {
         val HEALTH_CONNECT_WAS_CONNECTED         = booleanPreferencesKey("health_connect_was_connected")
         val HEALTH_CONNECT_STEPS                 = intPreferencesKey("health_connect_steps")
         val HEALTH_CONNECT_DATE                  = stringPreferencesKey("health_connect_date")
+        val HEALTH_CONNECT_READ_ENABLED          = booleanPreferencesKey("health_connect_read_enabled")
+        val HEALTH_CONNECT_WRITE_ENABLED         = booleanPreferencesKey("health_connect_write_enabled")
+        val HEALTH_CONNECT_MANUAL_SYNC_ENABLED   = booleanPreferencesKey("health_connect_manual_sync_enabled")
         val BUILT_IN_SENSOR_STEPS                = intPreferencesKey("built_in_sensor_steps")
         val BUILT_IN_SENSOR_DATE                 = stringPreferencesKey("built_in_sensor_date")
     }
@@ -80,7 +83,7 @@ object AppPreferences {
         "backup_location_uri", "backup_frequency", "backup_retention",
         "day_start_prev_hour", "day_start_switch_ms",
         "health_connect_enabled", "step_data_source", "health_connect_was_connected",
-        "health_connect_steps", "health_connect_date", "built_in_sensor_steps", "built_in_sensor_date",
+        "health_connect_steps", "health_connect_date", "health_connect_read_enabled", "health_connect_write_enabled", "health_connect_manual_sync_enabled", "built_in_sensor_steps", "built_in_sensor_date",
     )
 
     lateinit var dataStore: DataStore<Preferences>
@@ -137,6 +140,25 @@ object AppPreferences {
         get() = runBlocking { healthConnectEnabledFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_ENABLED] = value } }
 
+    fun healthConnectReadEnabledFlow(): Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED]
+            ?: ((prefs[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false) &&
+                StepDataSource.fromKey(prefs[PreferenceKeys.STEP_DATA_SOURCE]) == StepDataSource.HEALTH_CONNECT)
+    }
+    var healthConnectReadEnabled: Boolean
+        get() = runBlocking { healthConnectReadEnabledFlow().first() }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED] = value } }
+
+    fun healthConnectWriteEnabledFlow(): Flow<Boolean> = dataStore.data.map { it[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] ?: false }
+    var healthConnectWriteEnabled: Boolean
+        get() = runBlocking { healthConnectWriteEnabledFlow().first() }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] = value } }
+
+    fun healthConnectManualSyncEnabledFlow(): Flow<Boolean> = dataStore.data.map { it[PreferenceKeys.HEALTH_CONNECT_MANUAL_SYNC_ENABLED] ?: false }
+    var healthConnectManualSyncEnabled: Boolean
+        get() = runBlocking { healthConnectManualSyncEnabledFlow().first() }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_MANUAL_SYNC_ENABLED] = value } }
+
     fun stepDataSourceFlow(): Flow<StepDataSource> =
         dataStore.data.map { StepDataSource.fromKey(it[PreferenceKeys.STEP_DATA_SOURCE]) }
 
@@ -145,7 +167,7 @@ object AppPreferences {
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.STEP_DATA_SOURCE] = value.key } }
 
     val isHealthConnectSelected: Boolean
-        get() = healthConnectEnabled && stepDataSource == StepDataSource.HEALTH_CONNECT
+        get() = healthConnectReadEnabled
 
     var healthConnectWasConnected: Boolean
         get() = runBlocking {

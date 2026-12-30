@@ -161,8 +161,12 @@
     <string name="header_personal_data">Personal details</string>
     <string name="header_general">General</string>
     <string name="header_step_counting">Step counting</string>
-    <string name="health_connect_enable_title">Enable Health Connect</string>
-    <string name="health_connect_enable_summary">Allow Stepsy to access step data from Health Connect.</string>
+    <string name="health_connect_read_title">Read steps from Health Connect</string>
+    <string name="health_connect_read_summary">Use Health Connect\'s deduplicated daily step aggregate as Stepsy\'s displayed total.</string>
+    <string name="health_connect_write_title">Write Stepsy sensor steps</string>
+    <string name="health_connect_write_summary">Publish steps detected by this phone to Health Connect. Imported totals are never written back.</string>
+    <string name="health_connect_manual_title">Sync manual step adjustments</string>
+    <string name="health_connect_manual_summary">Publish positive manual step additions as manually entered records. Reductions cannot be represented as step records.</string>
     <string name="health_connect_source_label">Step counter source</string>
     <string name="health_connect_source_sensor_title">Built-in sensor</string>
     <string name="health_connect_source_sensor_summary">Use your phone\'s built-in step counter.</string>
@@ -182,7 +186,7 @@
     <string name="health_connect_manage_action">Manage</string>
     <string name="health_connect_update_action">Update</string>
     <string name="health_connect_rationale_title">Stepsy Health Connect access</string>
-    <string name="health_connect_rationale_body">Stepsy reads today\'s aggregated step total from Health Connect to display your daily steps. Access is read-only: Stepsy does not write or change health records. You can revoke this permission at any time in Health Connect settings.</string>
+    <string name="health_connect_rationale_body">Stepsy can read aggregated step totals and write step records detected or manually added in Stepsy. Imported Health Connect totals are never copied back. You can revoke access at any time in Health Connect settings.</string>
     <string name="step_sensor_permission_required">Allow physical activity access to use the built-in step counter.</string>
     <string name="header_appearance">Appearance</string>
     <string name="header_data">App data</string>

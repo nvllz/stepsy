@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -86,7 +85,6 @@ import com.nvllz.stepsy.ui.components.ToastKind
 import com.nvllz.stepsy.ui.components.ToastState
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
-import com.nvllz.stepsy.util.StepDataSource
 import com.nvllz.stepsy.util.BackupScheduler
 import com.nvllz.stepsy.util.DebugTools
 import com.nvllz.stepsy.util.MockData
@@ -122,8 +120,9 @@ fun SettingsScreen(onBack: () -> Unit) {
     val storedDayStartHour by prefsState({ AppPreferences.dayStartHourFlow() }, { AppPreferences.dayStartHour })
     val storedVehicleFilter by prefsState({ AppPreferences.vehicleFilterEnabledFlow() }, { AppPreferences.vehicleFilterEnabled })
     val storedHourlyBreakdown by prefsState({ AppPreferences.hourlyBreakdownFlow() }, { AppPreferences.hourlyBreakdown })
-    val healthConnectEnabled by prefsState({ AppPreferences.healthConnectEnabledFlow() }, { AppPreferences.healthConnectEnabled })
-    val stepDataSource by prefsState({ AppPreferences.stepDataSourceFlow() }, { AppPreferences.stepDataSource })
+    val healthConnectReadEnabled by prefsState({ AppPreferences.healthConnectReadEnabledFlow() }, { AppPreferences.healthConnectReadEnabled })
+    val healthConnectWriteEnabled by prefsState({ AppPreferences.healthConnectWriteEnabledFlow() }, { AppPreferences.healthConnectWriteEnabled })
+    val healthConnectManualSyncEnabled by prefsState({ AppPreferences.healthConnectManualSyncEnabledFlow() }, { AppPreferences.healthConnectManualSyncEnabled })
 
     val imperial = storedUnitSystem == UnitSystem.IMPERIAL
     val fullBuild = BuildConfig.HAS_PROPRIETARY_LIBRARIES
@@ -196,7 +195,11 @@ fun SettingsScreen(onBack: () -> Unit) {
         scope.launch {
             val wasConnected = withContext(Dispatchers.IO) { AppPreferences.healthConnectWasConnected }
             val status = withContext(Dispatchers.IO) {
-                healthConnectManager.connectionStatus(wasConnected)
+                healthConnectManager.connectionStatus(
+                    wasConnected,
+                    needsRead = AppPreferences.healthConnectReadEnabled,
+                    needsWrite = AppPreferences.healthConnectWriteEnabled || AppPreferences.healthConnectManualSyncEnabled,
+                )
             }
             if (status == HealthConnectConnectionStatus.CONNECTED && !wasConnected) {
                 withContext(Dispatchers.IO) { AppPreferences.healthConnectWasConnected = true }
@@ -210,9 +213,10 @@ fun SettingsScreen(onBack: () -> Unit) {
     ) { grantedPermissions ->
         scope.launch {
             val permissionGranted = withContext(Dispatchers.IO) {
-                healthConnectManager.hasReadStepsPermission()
+                (!AppPreferences.healthConnectReadEnabled || healthConnectManager.hasReadStepsPermission()) &&
+                    (!(AppPreferences.healthConnectWriteEnabled || AppPreferences.healthConnectManualSyncEnabled) || healthConnectManager.hasWriteStepsPermission())
             }
-            if (permissionGranted && HealthConnectManager.READ_STEPS_PERMISSION in grantedPermissions) {
+            if (permissionGranted) {
                 withContext(Dispatchers.IO) { AppPreferences.healthConnectWasConnected = true }
                 sendHealthConnectServiceAction(MotionService.ACTION_REFRESH_HEALTH_CONNECT)
             }
@@ -224,11 +228,14 @@ fun SettingsScreen(onBack: () -> Unit) {
         scope.launch {
             when (withContext(Dispatchers.IO) { healthConnectManager.availability() }) {
                 HealthConnectAvailability.AVAILABLE -> {
-                    if (withContext(Dispatchers.IO) { healthConnectManager.hasReadStepsPermission() }) {
-                        withContext(Dispatchers.IO) { AppPreferences.healthConnectWasConnected = true }
+                    val requested = buildSet {
+                        if (AppPreferences.healthConnectReadEnabled) add(HealthConnectManager.READ_STEPS_PERMISSION)
+                        if (AppPreferences.healthConnectWriteEnabled || AppPreferences.healthConnectManualSyncEnabled) add(HealthConnectManager.WRITE_STEPS_PERMISSION)
+                    }
+                    if (requested.isEmpty()) {
                         refreshHealthConnectStatus()
                     } else {
-                        permissionLauncher.launch(setOf(HealthConnectManager.READ_STEPS_PERMISSION))
+                        permissionLauncher.launch(requested)
                     }
                 }
                 HealthConnectAvailability.UPDATE_REQUIRED -> {
@@ -396,66 +403,45 @@ fun SettingsScreen(onBack: () -> Unit) {
 
                 SettingGroup {
                     SwitchSetting(
-                        title = stringResource(R.string.health_connect_enable_title),
-                        summary = stringResource(R.string.health_connect_enable_summary),
+                        title = stringResource(R.string.health_connect_read_title),
+                        summary = stringResource(R.string.health_connect_read_summary),
                         icon = R.drawable.ic_activity,
-                        checked = healthConnectEnabled,
+                        checked = healthConnectReadEnabled,
                         onCheckedChange = { enabled ->
                             scope.launch {
-                                AppPreferences.dataStore.edit { prefs ->
-                                    prefs[AppPreferences.PreferenceKeys.HEALTH_CONNECT_ENABLED] = enabled
-                                }
+                                AppPreferences.dataStore.edit { it[AppPreferences.PreferenceKeys.HEALTH_CONNECT_READ_ENABLED] = enabled }
                                 sendHealthConnectServiceAction(MotionService.ACTION_STEP_SOURCE_CHANGED)
-                                if (enabled) requestHealthConnectAccess()
+                                if (enabled) requestHealthConnectAccess() else refreshHealthConnectStatus()
                             }
                         },
                     )
-
-                    if (healthConnectEnabled) {
-                        SettingDivider()
-                        SettingRow(
-                            title = stringResource(R.string.health_connect_source_label),
-                            summary = null,
-                            icon = R.drawable.ic_steps,
-                            onClick = null,
-                        )
-                        SettingRow(
-                            title = stringResource(R.string.health_connect_source_sensor_title),
-                            summary = stringResource(R.string.health_connect_source_sensor_summary),
-                            onClick = {
-                                scope.launch {
-                                    AppPreferences.dataStore.edit { prefs ->
-                                        prefs[AppPreferences.PreferenceKeys.STEP_DATA_SOURCE] = StepDataSource.BUILT_IN_SENSOR.key
-                                    }
-                                    sendHealthConnectServiceAction(MotionService.ACTION_STEP_SOURCE_CHANGED)
-                                }
-                            },
-                            trailing = {
-                                RadioButton(
-                                    selected = stepDataSource == StepDataSource.BUILT_IN_SENSOR,
-                                    onClick = null,
-                                )
-                            },
-                        )
-                        SettingRow(
-                            title = stringResource(R.string.health_connect_source_health_title),
-                            summary = stringResource(R.string.health_connect_source_health_summary),
-                            onClick = {
-                                scope.launch {
-                                    AppPreferences.dataStore.edit { prefs ->
-                                        prefs[AppPreferences.PreferenceKeys.STEP_DATA_SOURCE] = StepDataSource.HEALTH_CONNECT.key
-                                    }
-                                    sendHealthConnectServiceAction(MotionService.ACTION_STEP_SOURCE_CHANGED)
-                                    requestHealthConnectAccess()
-                                }
-                            },
-                            trailing = {
-                                RadioButton(
-                                    selected = stepDataSource == StepDataSource.HEALTH_CONNECT,
-                                    onClick = null,
-                                )
-                            },
-                        )
+                    SettingDivider()
+                    SwitchSetting(
+                        title = stringResource(R.string.health_connect_write_title),
+                        summary = stringResource(R.string.health_connect_write_summary),
+                        icon = R.drawable.ic_activity,
+                        checked = healthConnectWriteEnabled,
+                        onCheckedChange = { enabled ->
+                            scope.launch {
+                                AppPreferences.dataStore.edit { it[AppPreferences.PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] = enabled }
+                                if (enabled) requestHealthConnectAccess() else refreshHealthConnectStatus()
+                            }
+                        },
+                    )
+                    SettingDivider()
+                    SwitchSetting(
+                        title = stringResource(R.string.health_connect_manual_title),
+                        summary = stringResource(R.string.health_connect_manual_summary),
+                        icon = R.drawable.ic_steps,
+                        checked = healthConnectManualSyncEnabled,
+                        onCheckedChange = { enabled ->
+                            scope.launch {
+                                AppPreferences.dataStore.edit { it[AppPreferences.PreferenceKeys.HEALTH_CONNECT_MANUAL_SYNC_ENABLED] = enabled }
+                                if (enabled) requestHealthConnectAccess() else refreshHealthConnectStatus()
+                            }
+                        },
+                    )
+                    if (healthConnectReadEnabled || healthConnectWriteEnabled || healthConnectManualSyncEnabled) {
                         SettingDivider()
                         val (statusTitle, statusSummary, statusActionLabel) = when (healthConnectStatus) {
                             HealthConnectConnectionStatus.CONNECTED -> Triple(
@@ -489,11 +475,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             summary = statusSummary,
                             icon = R.drawable.ic_activity,
                             onClick = statusAction,
-                            trailing = {
-                                TextButton(onClick = statusAction) {
-                                    androidx.compose.material3.Text(statusActionLabel)
-                                }
-                            },
+                            trailing = { TextButton(onClick = statusAction) { androidx.compose.material3.Text(statusActionLabel) } },
                         )
                     }
                 }
