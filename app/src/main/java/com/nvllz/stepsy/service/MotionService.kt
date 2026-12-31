@@ -547,7 +547,7 @@ internal class MotionService : Service() {
                 mTodaysSteps = it.getIntExtra(KEY_STEPS, mTodaysSteps)
                 val dateExtra = it.getStringExtra(KEY_DATE)
                 if (!dateExtra.isNullOrEmpty()) mCurrentDate = dateExtra
-                mLastSteps = -1
+                if (it.hasExtra(KEY_STEPS) || isCountingPaused) mLastSteps = -1
                 if (it.hasExtra(KEY_STEPS)) {
                     mImportHold = false
                 }
