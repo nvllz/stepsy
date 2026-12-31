@@ -63,7 +63,9 @@ internal class MainActivity : AppCompatActivity() {
     }
 
     private fun requestHealthConnectStepFlush() {
-        if (!AppPreferences.healthConnectWriteEnabled || !MotionService.isRunning) return
+        if ((!AppPreferences.healthConnectReadEnabled && !AppPreferences.healthConnectWriteEnabled) ||
+            !MotionService.isRunning
+        ) return
         runCatching {
             startService(Intent(this, MotionService::class.java).setAction(MotionService.ACTION_FLUSH_HEALTH_CONNECT))
         }

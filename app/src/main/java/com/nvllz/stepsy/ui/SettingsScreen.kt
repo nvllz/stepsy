@@ -124,6 +124,10 @@ fun SettingsScreen(onBack: () -> Unit) {
     val storedHourlyBreakdown by prefsState({ AppPreferences.hourlyBreakdownFlow() }, { AppPreferences.hourlyBreakdown })
     val healthConnectReadEnabled by prefsState({ AppPreferences.healthConnectReadEnabledFlow() }, { AppPreferences.healthConnectReadEnabled })
     val healthConnectWriteEnabled by prefsState({ AppPreferences.healthConnectWriteEnabledFlow() }, { AppPreferences.healthConnectWriteEnabled })
+    val healthConnectSyncIntervalMinutes by prefsState(
+        { AppPreferences.healthConnectSyncIntervalMinutesFlow() },
+        { AppPreferences.healthConnectSyncIntervalMinutes },
+    )
     val healthConnectOldDataUploaded by prefsState({ AppPreferences.healthConnectOldDataUploadedFlow() }, { AppPreferences.healthConnectOldDataUploaded })
 
     val imperial = storedUnitSystem == UnitSystem.IMPERIAL
@@ -166,6 +170,16 @@ fun SettingsScreen(onBack: () -> Unit) {
             .map { (value, label) -> value.toInt() to label }
     }
     val languageOptions = remember(ctx) { entriesZip(ctx, R.array.language_names, R.array.language_values) }
+    val healthConnectSyncIntervalOptions = listOf(
+        5 to stringResource(R.string.health_connect_sync_interval_5),
+        10 to stringResource(R.string.health_connect_sync_interval_10),
+        15 to stringResource(R.string.health_connect_sync_interval_15),
+        30 to stringResource(R.string.health_connect_sync_interval_30),
+    )
+    val healthConnectSyncIntervalSummary = stringResource(
+        R.string.health_connect_sync_interval_summary,
+        healthConnectSyncIntervalMinutes,
+    )
 
     val is24 = android.text.format.DateFormat.is24HourFormat(ctx)
     val dayStartTimeFormat = remember(ctx, is24) {
@@ -500,6 +514,13 @@ fun SettingsScreen(onBack: () -> Unit) {
                         },
                     )
                     SettingDivider()
+                    SettingRow(
+                        title = stringResource(R.string.health_connect_sync_interval_title),
+                        summary = healthConnectSyncIntervalSummary,
+                        icon = R.drawable.ic_clock,
+                        onClick = { activeDialog = SettingsDialogState.HealthConnectSyncInterval },
+                    )
+                    SettingDivider()
                     SwitchSetting(
                         title = stringResource(R.string.health_connect_backfill_title),
                         summary = stringResource(R.string.health_connect_backfill_summary),
@@ -831,6 +852,23 @@ fun SettingsScreen(onBack: () -> Unit) {
             onDismiss = { activeDialog = null },
         )
 
+        SettingsDialogState.HealthConnectSyncInterval -> ChoiceDialog(
+            title = stringResource(R.string.health_connect_sync_interval_title),
+            options = healthConnectSyncIntervalOptions,
+            selected = healthConnectSyncIntervalMinutes,
+            description = stringResource(R.string.health_connect_sync_interval_description),
+            onSelect = { chosen ->
+                activeDialog = null
+                scope.launch {
+                    AppPreferences.dataStore.edit { prefs ->
+                        prefs[AppPreferences.PreferenceKeys.HEALTH_CONNECT_SYNC_INTERVAL_MINUTES] = chosen
+                    }
+                    sendHealthConnectServiceAction(MotionService.ACTION_HEALTH_CONNECT_INTERVAL_CHANGED)
+                }
+            },
+            onDismiss = { activeDialog = null },
+        )
+
         SettingsDialogState.Language -> ChoiceDialog(
             title = stringResource(R.string.app_language),
             options = languageOptions,
@@ -1143,7 +1181,7 @@ private fun NumberField(
 
 private enum class SettingsDialogState {
     HeightMetric, HeightImperial, StepLength, Weight,
-    UnitSystem, DayStartHour, DateFormat, FirstDayOfWeek, Language,
+    UnitSystem, DayStartHour, DateFormat, FirstDayOfWeek, Language, HealthConnectSyncInterval,
     HourlyOff, RestoreHints, MockData, ClearData,
 }
 

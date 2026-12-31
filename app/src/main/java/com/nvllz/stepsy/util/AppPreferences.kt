@@ -23,6 +23,10 @@ import java.util.Locale
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_preferences")
 
 object AppPreferences {
+    const val DEFAULT_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES = 10
+    const val MIN_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES = 5
+    const val MAX_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES = 30
+
     object PreferenceKeys {
         val STEPS                                = intPreferencesKey("STEPS")
         val DATE                                 = stringPreferencesKey("DATE")
@@ -70,6 +74,7 @@ object AppPreferences {
         val HEALTH_CONNECT_DATE                  = stringPreferencesKey("health_connect_date")
         val HEALTH_CONNECT_READ_ENABLED          = booleanPreferencesKey("health_connect_read_enabled")
         val HEALTH_CONNECT_WRITE_ENABLED         = booleanPreferencesKey("health_connect_write_enabled")
+        val HEALTH_CONNECT_SYNC_INTERVAL_MINUTES = intPreferencesKey("health_connect_sync_interval_minutes")
         // Retained only as a legacy key; manual additions now follow WRITE_ENABLED.
         val HEALTH_CONNECT_MANUAL_SYNC_ENABLED   = booleanPreferencesKey("health_connect_manual_sync_enabled")
         val HEALTH_CONNECT_OLD_DATA_UPLOADED     = booleanPreferencesKey("health_connect_old_data_uploaded")
@@ -85,7 +90,7 @@ object AppPreferences {
         "backup_location_uri", "backup_frequency", "backup_retention",
         "day_start_prev_hour", "day_start_switch_ms",
         "health_connect_enabled", "step_data_source", "health_connect_was_connected",
-        "health_connect_steps", "health_connect_date", "health_connect_read_enabled", "health_connect_write_enabled", "health_connect_manual_sync_enabled", "health_connect_old_data_uploaded", "built_in_sensor_steps", "built_in_sensor_date",
+        "health_connect_steps", "health_connect_date", "health_connect_read_enabled", "health_connect_write_enabled", "health_connect_sync_interval_minutes", "health_connect_manual_sync_enabled", "health_connect_old_data_uploaded", "built_in_sensor_steps", "built_in_sensor_date",
     )
 
     lateinit var dataStore: DataStore<Preferences>
@@ -155,6 +160,21 @@ object AppPreferences {
     var healthConnectWriteEnabled: Boolean
         get() = runBlocking { healthConnectWriteEnabledFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] = value } }
+
+    fun healthConnectSyncIntervalMinutesFlow(): Flow<Int> = dataStore.data.map {
+        (it[PreferenceKeys.HEALTH_CONNECT_SYNC_INTERVAL_MINUTES] ?: DEFAULT_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES)
+            .coerceIn(MIN_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES, MAX_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES)
+    }
+    var healthConnectSyncIntervalMinutes: Int
+        get() = runBlocking { healthConnectSyncIntervalMinutesFlow().first() }
+        set(value) = runBlocking {
+            dataStore.edit {
+                it[PreferenceKeys.HEALTH_CONNECT_SYNC_INTERVAL_MINUTES] = value.coerceIn(
+                    MIN_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES,
+                    MAX_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES,
+                )
+            }
+        }
 
     fun healthConnectOldDataUploadedFlow(): Flow<Boolean> = dataStore.data.map {
         it[PreferenceKeys.HEALTH_CONNECT_OLD_DATA_UPLOADED] ?: false

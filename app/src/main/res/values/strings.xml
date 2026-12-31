@@ -167,6 +167,13 @@
     <string name="health_connect_read_summary">Bring steps from another device/app into Stepsy. Read-only mode can cause duplicates. Recommended: enable reading and writing.</string>
     <string name="health_connect_write_title">Write Stepsy sensor steps</string>
     <string name="health_connect_write_summary">Share Stepsy steps with other apps. Read access also checks overlapping records to avoid duplicates.</string>
+    <string name="health_connect_sync_interval_title">Sync interval</string>
+    <string name="health_connect_sync_interval_summary">Every %1$d minutes</string>
+    <string name="health_connect_sync_interval_description">Sets the interval for Health Connect reads and sensor uploads. Live sensor counting remains immediate between syncs.</string>
+    <string name="health_connect_sync_interval_5">5 minutes</string>
+    <string name="health_connect_sync_interval_10">10 minutes (recommended)</string>
+    <string name="health_connect_sync_interval_15">15 minutes</string>
+    <string name="health_connect_sync_interval_30">30 minutes</string>
     <string name="health_connect_backfill_title">Upload old data to Health Connect</string>
     <string name="health_connect_backfill_summary">Uploads your saved Stepsy history to Health Connect. Older days may include already imported steps; review your Health Connect history and back up your data first.</string>
     <string name="health_connect_backfill_success">Uploaded %1$d historical days in %2$d records to Health Connect.</string>
