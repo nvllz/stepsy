@@ -10,6 +10,7 @@ import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.Database
 import com.nvllz.stepsy.util.Util
 import java.text.SimpleDateFormat
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Calendar
@@ -366,11 +367,20 @@ fun MonthlyChartData.values(liveSteps: Int): List<Int> =
 fun loadHourlyDay(ctx: Context, date: LocalDate, liveSteps: Int): HourlyDay {
     val db = Database.getInstance(ctx)
     val dateStr = date.toString()
-    val slots = db.loadSlots(dateStr)
-    val adjustments = db.loadAdjust(dateStr).map { HourlyAdjustment(it.minute, it.delta) }
-    val dbTotal = db.getSumSteps(dateStr, dateStr)
-    val nowMinute = Util.dateAndMinuteFor(System.currentTimeMillis()).second
     val isToday = dateStr == Util.todayDateString()
+    val useHealthConnect = AppPreferences.healthConnectReadEnabled
+    val healthConnectDay = if (useHealthConnect) db.loadHealthConnectDay(dateStr) else null
+    val slots = when {
+        !useHealthConnect -> db.loadSlots(dateStr)
+        healthConnectDay != null -> healthConnectDay.hourlySteps.copyOf()
+        else -> IntArray(Database.SLOT_COUNT)
+    }
+    val adjustments = if (useHealthConnect) emptyList() else
+        db.loadAdjust(dateStr).map { HourlyAdjustment(it.minute, it.delta) }
+    val dbTotal = if (useHealthConnect) {
+        healthConnectDay?.totalSteps ?: if (isToday && AppPreferences.healthConnectDate == dateStr) AppPreferences.healthConnectSteps else 0
+    } else db.getSumSteps(dateStr, dateStr)
+    val nowMinute = Util.dateAndMinuteFor(System.currentTimeMillis()).second
     var total = dbTotal
     if (isToday && liveSteps > dbTotal) {
         slots[(nowMinute / Database.SLOT_MINUTES).coerceIn(0, Database.SLOT_COUNT - 1)] += liveSteps - dbTotal
@@ -391,7 +401,8 @@ fun loadHourlyDay(ctx: Context, date: LocalDate, liveSteps: Int): HourlyDay {
         dbTotal,
         if (isToday) ((endMinute - shiftMinutes) % (24 * 60) + 24 * 60) % (24 * 60) else 24 * 60,
         isToday,
-        beforeEra = !isToday && (firstHourlyDate == null || dateStr < firstHourlyDate),
+        beforeEra = if (useHealthConnect) !isToday && healthConnectDay == null
+            else !isToday && (firstHourlyDate == null || dateStr < firstHourlyDate),
     )
 }
 
@@ -452,6 +463,34 @@ private fun buildHourlyDay(
         dbTotal = dbTotal,
         beforeEra = beforeEra,
     )
+}
+
+fun healthConnectHourlyRange(ctx: Context, sel: Selection): Pair<Instant, Instant> {
+    val db = Database.getInstance(ctx)
+    val dates = selectionDateRange(sel, db)
+    return Util.labelBounds(dates.first).start to Util.labelBounds(dates.second).end
+}
+
+fun loadHourlyAverageFromHealthConnect(
+    ctx: Context,
+    sel: Selection,
+    hourlyByDate: Map<String, IntArray>,
+): HourlyAverage {
+    val db = Database.getInstance(ctx)
+    val dates = selectionDateRange(sel, db)
+    val localDates = db.getEntries(dates.first, dates.second).map { it.date }.toSet()
+    val availableDates = hourlyByDate.keys.filter { it >= dates.first && it <= dates.second }.toSet()
+    val allDates = (localDates + availableDates).toList().sorted()
+    val shiftMinutes = AppPreferences.dayStartHour * Database.SLOT_MINUTES
+    val prefixes = allDates.mapNotNull { date ->
+        val slots = hourlyByDate[date] ?: return@mapNotNull null
+        if (slots.none { it > 0 }) null else prefixSums(rotateSlots(slots, shiftMinutes))
+    }
+    val included = prefixes.size
+    val points = if (included == 0) emptyList() else (0..Database.SLOT_COUNT).map { i ->
+        HourlyPoint(i * Database.SLOT_MINUTES, (prefixes.sumOf { it[i] } / included).toInt())
+    }
+    return HourlyAverage(points, included, allDates.size, (allDates.size - included).coerceAtLeast(0))
 }
 
 fun loadHourlyAverage(ctx: Context, sel: Selection): HourlyAverage {

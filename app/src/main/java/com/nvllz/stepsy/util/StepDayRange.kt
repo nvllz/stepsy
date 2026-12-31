@@ -1,6 +1,9 @@
 package com.nvllz.stepsy.util
 
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 
 /** An exclusive-end range for one Stepsy logical day. */
 internal data class StepDayRange(val start: Instant, val end: Instant) {
@@ -16,6 +19,20 @@ internal data class StepDayRange(val start: Instant, val end: Instant) {
  */
 internal object StepDayRangeResolver {
     private const val LOOKBACK_HOURS = 72L
+
+    /**
+     * Places the resolver's bounded search window around the date being requested instead of
+     * around the current time. This is important for historical records: a 72-hour lookback from
+     * today cannot find a logical day from years ago.
+     */
+    fun referenceTimeForDate(date: String, zone: ZoneId): Long =
+        LocalDate.parse(date)
+            .plusDays(2)
+            .atTime(LocalTime.NOON)
+            .atZone(zone)
+            .toInstant()
+            .toEpochMilli()
+
     private const val MAX_TRANSITIONS = 16
 
     fun resolve(

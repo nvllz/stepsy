@@ -10,6 +10,22 @@ import org.junit.Test
 class StepDayRangeResolverTest {
     private val zone = ZoneId.of("Europe/Berlin")
 
+
+    @Test
+    fun historicalDateUsesAReferenceWindowNearThatDate() {
+        val logicalDate = LocalDate.parse("2023-12-31")
+        val reference = StepDayRangeResolver.referenceTimeForDate(logicalDate.toString(), zone)
+
+        assertEquals(
+            logicalDate.plusDays(2).atTime(12, 0).atZone(zone).toInstant(),
+            Instant.ofEpochMilli(reference),
+        )
+
+        val range = resolve(logicalDate, dayStart = LocalTime.of(4, 0))
+        assertEquals(logicalDate.atTime(4, 0).atZone(zone).toInstant(), range.start)
+        assertEquals(logicalDate.plusDays(1).atTime(4, 0).atZone(zone).toInstant(), range.end)
+    }
+
     @Test
     fun localDayRangeIsTwentyThreeHoursAcrossSpringDstTransition() {
         val range = resolve(LocalDate.parse("2026-03-29"))
@@ -67,7 +83,7 @@ class StepDayRangeResolverTest {
             return nextDate.atTime(dayStart).atZone(zone).toInstant().toEpochMilli()
         }
 
-        val reference = date.plusDays(1).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        val reference = StepDayRangeResolver.referenceTimeForDate(date.toString(), zone)
         return StepDayRangeResolver.resolve(
             date = date.toString(),
             referenceTimeMillis = reference,

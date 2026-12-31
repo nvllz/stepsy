@@ -70,7 +70,9 @@ object AppPreferences {
         val HEALTH_CONNECT_DATE                  = stringPreferencesKey("health_connect_date")
         val HEALTH_CONNECT_READ_ENABLED          = booleanPreferencesKey("health_connect_read_enabled")
         val HEALTH_CONNECT_WRITE_ENABLED         = booleanPreferencesKey("health_connect_write_enabled")
+        // Retained only as a legacy key; manual additions now follow WRITE_ENABLED.
         val HEALTH_CONNECT_MANUAL_SYNC_ENABLED   = booleanPreferencesKey("health_connect_manual_sync_enabled")
+        val HEALTH_CONNECT_OLD_DATA_UPLOADED     = booleanPreferencesKey("health_connect_old_data_uploaded")
         val BUILT_IN_SENSOR_STEPS                = intPreferencesKey("built_in_sensor_steps")
         val BUILT_IN_SENSOR_DATE                 = stringPreferencesKey("built_in_sensor_date")
     }
@@ -83,7 +85,7 @@ object AppPreferences {
         "backup_location_uri", "backup_frequency", "backup_retention",
         "day_start_prev_hour", "day_start_switch_ms",
         "health_connect_enabled", "step_data_source", "health_connect_was_connected",
-        "health_connect_steps", "health_connect_date", "health_connect_read_enabled", "health_connect_write_enabled", "health_connect_manual_sync_enabled", "built_in_sensor_steps", "built_in_sensor_date",
+        "health_connect_steps", "health_connect_date", "health_connect_read_enabled", "health_connect_write_enabled", "health_connect_manual_sync_enabled", "health_connect_old_data_uploaded", "built_in_sensor_steps", "built_in_sensor_date",
     )
 
     lateinit var dataStore: DataStore<Preferences>
@@ -154,10 +156,15 @@ object AppPreferences {
         get() = runBlocking { healthConnectWriteEnabledFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] = value } }
 
-    fun healthConnectManualSyncEnabledFlow(): Flow<Boolean> = dataStore.data.map { it[PreferenceKeys.HEALTH_CONNECT_MANUAL_SYNC_ENABLED] ?: false }
-    var healthConnectManualSyncEnabled: Boolean
-        get() = runBlocking { healthConnectManualSyncEnabledFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_MANUAL_SYNC_ENABLED] = value } }
+    fun healthConnectOldDataUploadedFlow(): Flow<Boolean> = dataStore.data.map {
+        it[PreferenceKeys.HEALTH_CONNECT_OLD_DATA_UPLOADED] ?: false
+    }
+    var healthConnectOldDataUploaded: Boolean
+        get() = runBlocking { healthConnectOldDataUploadedFlow().first() }
+        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_OLD_DATA_UPLOADED] = value } }
+
+    // HEALTH_CONNECT_MANUAL_SYNC_ENABLED is retained as a legacy key for existing installs.
+    // Manual additions now always follow HEALTH_CONNECT_WRITE_ENABLED.
 
     fun stepDataSourceFlow(): Flow<StepDataSource> =
         dataStore.data.map { StepDataSource.fromKey(it[PreferenceKeys.STEP_DATA_SOURCE]) }

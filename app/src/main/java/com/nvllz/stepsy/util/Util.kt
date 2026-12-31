@@ -194,8 +194,10 @@ object Util {
 
     internal fun todayDateString(): String = label(System.currentTimeMillis())
 
-    internal fun labelBounds(date: String, referenceTimeMillis: Long = System.currentTimeMillis()): StepDayRange =
-        StepDayRangeResolver.resolve(
+    internal fun labelBounds(
+        date: String,
+        referenceTimeMillis: Long = StepDayRangeResolver.referenceTimeForDate(date, ZoneId.systemDefault()),
+    ): StepDayRange = StepDayRangeResolver.resolve(
             date = date,
             referenceTimeMillis = referenceTimeMillis,
             labelAt = ::label,

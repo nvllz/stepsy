@@ -2,6 +2,7 @@ package com.nvllz.stepsy.ui
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material3.TextButton
@@ -63,6 +64,7 @@ import com.nvllz.stepsy.BuildConfig
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.service.HealthConnectConnectionStatus
 import com.nvllz.stepsy.service.HealthConnectManager
+import com.nvllz.stepsy.service.HealthConnectHistoryUploader
 import com.nvllz.stepsy.service.HealthConnectAvailability
 import com.nvllz.stepsy.service.MotionService
 import com.nvllz.stepsy.service.isPlayServicesAvailable
@@ -122,7 +124,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val storedHourlyBreakdown by prefsState({ AppPreferences.hourlyBreakdownFlow() }, { AppPreferences.hourlyBreakdown })
     val healthConnectReadEnabled by prefsState({ AppPreferences.healthConnectReadEnabledFlow() }, { AppPreferences.healthConnectReadEnabled })
     val healthConnectWriteEnabled by prefsState({ AppPreferences.healthConnectWriteEnabledFlow() }, { AppPreferences.healthConnectWriteEnabled })
-    val healthConnectManualSyncEnabled by prefsState({ AppPreferences.healthConnectManualSyncEnabledFlow() }, { AppPreferences.healthConnectManualSyncEnabled })
+    val healthConnectOldDataUploaded by prefsState({ AppPreferences.healthConnectOldDataUploadedFlow() }, { AppPreferences.healthConnectOldDataUploaded })
 
     val imperial = storedUnitSystem == UnitSystem.IMPERIAL
     val fullBuild = BuildConfig.HAS_PROPRIETARY_LIBRARIES
@@ -181,6 +183,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     val toast = LocalToast.current
     val healthConnectManager = remember(ctx) { HealthConnectManager(ctx) }
     var healthConnectStatus by remember { mutableStateOf(HealthConnectConnectionStatus.PERMISSION_REQUIRED) }
+    var pendingOldDataUpload by rememberSaveable { mutableStateOf(false) }
+    var oldDataUploadInProgress by remember { mutableStateOf(false) }
 
     val sendHealthConnectServiceAction: (String) -> Unit = { action ->
         runCatching {
@@ -198,7 +202,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 healthConnectManager.connectionStatus(
                     wasConnected,
                     needsRead = AppPreferences.healthConnectReadEnabled,
-                    needsWrite = AppPreferences.healthConnectWriteEnabled || AppPreferences.healthConnectManualSyncEnabled,
+                    needsWrite = AppPreferences.healthConnectWriteEnabled,
                 )
             }
             if (status == HealthConnectConnectionStatus.CONNECTED && !wasConnected) {
@@ -208,17 +212,62 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
     }
 
+    val runOldDataUpload: () -> Unit = {
+        if (!oldDataUploadInProgress) {
+            oldDataUploadInProgress = true
+            scope.launch {
+                try {
+                    val result = withContext(Dispatchers.IO) {
+                        HealthConnectHistoryUploader(ctx, healthConnectManager).uploadOldData()
+                    }
+                    withContext(Dispatchers.IO) { AppPreferences.healthConnectOldDataUploaded = true }
+                    toast.show(
+                        if (result.recordsUploaded > 0) {
+                            ctx.getString(R.string.health_connect_backfill_success, result.daysUploaded, result.recordsUploaded)
+                        } else {
+                            ctx.getString(R.string.health_connect_backfill_empty)
+                        },
+                        ToastKind.SUCCESS,
+                    )
+                } catch (error: Exception) {
+                    Log.e("StepsyHealthConnect", "Historical Health Connect upload failed", error)
+                    val detail = generateSequence<Throwable>(error) { it.cause }
+                        .mapNotNull { it.message?.takeIf(String::isNotBlank) }
+                        .firstOrNull() ?: error.javaClass.simpleName
+                    toast.show(
+                        ctx.getString(R.string.health_connect_backfill_error_detail, detail),
+                        ToastKind.ERROR,
+                    )
+                } finally {
+                    pendingOldDataUpload = false
+                    oldDataUploadInProgress = false
+                    refreshHealthConnectStatus()
+                }
+            }
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = androidx.health.connect.client.PermissionController.createRequestPermissionResultContract(),
-    ) { grantedPermissions ->
+    ) { _ ->
         scope.launch {
-            val permissionGranted = withContext(Dispatchers.IO) {
-                (!AppPreferences.healthConnectReadEnabled || healthConnectManager.hasReadStepsPermission()) &&
-                    (!(AppPreferences.healthConnectWriteEnabled || AppPreferences.healthConnectManualSyncEnabled) || healthConnectManager.hasWriteStepsPermission())
+            val permissions = withContext(Dispatchers.IO) {
+                val readGranted = !AppPreferences.healthConnectReadEnabled || healthConnectManager.hasReadStepsPermission()
+                val writeGranted = !AppPreferences.healthConnectWriteEnabled && !pendingOldDataUpload ||
+                    healthConnectManager.hasWriteStepsPermission()
+                (readGranted && writeGranted) to writeGranted
             }
-            if (permissionGranted) {
+            if (permissions.first) {
                 withContext(Dispatchers.IO) { AppPreferences.healthConnectWasConnected = true }
                 sendHealthConnectServiceAction(MotionService.ACTION_REFRESH_HEALTH_CONNECT)
+            }
+            // Historical upload needs WRITE_STEPS only. Do not block it just because an unrelated
+            // READ_STEPS permission was declined while the read toggle is enabled.
+            if (pendingOldDataUpload && permissions.second) {
+                runOldDataUpload()
+            } else if (pendingOldDataUpload) {
+                pendingOldDataUpload = false
+                toast.show(ctx.getString(R.string.health_connect_permission_not_granted), ToastKind.ERROR)
             }
             refreshHealthConnectStatus()
         }
@@ -228,21 +277,32 @@ fun SettingsScreen(onBack: () -> Unit) {
         scope.launch {
             when (withContext(Dispatchers.IO) { healthConnectManager.availability() }) {
                 HealthConnectAvailability.AVAILABLE -> {
-                    val requested = buildSet {
-                        if (AppPreferences.healthConnectReadEnabled) add(HealthConnectManager.READ_STEPS_PERMISSION)
-                        if (AppPreferences.healthConnectWriteEnabled || AppPreferences.healthConnectManualSyncEnabled) add(HealthConnectManager.WRITE_STEPS_PERMISSION)
+                    val missing = withContext(Dispatchers.IO) {
+                        buildSet {
+                            if (AppPreferences.healthConnectReadEnabled && !healthConnectManager.hasReadStepsPermission()) {
+                                add(HealthConnectManager.READ_STEPS_PERMISSION)
+                            }
+                            if ((AppPreferences.healthConnectWriteEnabled || pendingOldDataUpload) && !healthConnectManager.hasWriteStepsPermission()) {
+                                add(HealthConnectManager.WRITE_STEPS_PERMISSION)
+                            }
+                        }
                     }
-                    if (requested.isEmpty()) {
-                        refreshHealthConnectStatus()
+                    if (missing.isEmpty()) {
+                        if (pendingOldDataUpload) runOldDataUpload() else refreshHealthConnectStatus()
                     } else {
-                        permissionLauncher.launch(requested)
+                        permissionLauncher.launch(missing)
                     }
                 }
                 HealthConnectAvailability.UPDATE_REQUIRED -> {
+                    pendingOldDataUpload = false
                     HealthConnectManager.openProviderUpdate(ctx)
                     refreshHealthConnectStatus()
                 }
-                HealthConnectAvailability.UNAVAILABLE -> refreshHealthConnectStatus()
+                HealthConnectAvailability.UNAVAILABLE -> {
+                    pendingOldDataUpload = false
+                    toast.show(ctx.getString(R.string.health_connect_backfill_error), ToastKind.ERROR)
+                    refreshHealthConnectStatus()
+                }
             }
         }
     }
@@ -402,6 +462,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                 SectionLabel(stringResource(R.string.header_step_counting))
 
                 SettingGroup {
+                    SettingRow(
+                        title = stringResource(R.string.health_connect_backup_title),
+                        summary = stringResource(R.string.health_connect_backup_summary),
+                        icon = R.drawable.ic_backup,
+                    )
+                    SettingDivider()
                     SwitchSetting(
                         title = stringResource(R.string.health_connect_read_title),
                         summary = stringResource(R.string.health_connect_read_summary),
@@ -430,18 +496,23 @@ fun SettingsScreen(onBack: () -> Unit) {
                     )
                     SettingDivider()
                     SwitchSetting(
-                        title = stringResource(R.string.health_connect_manual_title),
-                        summary = stringResource(R.string.health_connect_manual_summary),
-                        icon = R.drawable.ic_steps,
-                        checked = healthConnectManualSyncEnabled,
+                        title = stringResource(R.string.health_connect_backfill_title),
+                        summary = stringResource(R.string.health_connect_backfill_summary),
+                        icon = R.drawable.ic_auto_backups,
+                        checked = healthConnectOldDataUploaded || pendingOldDataUpload || oldDataUploadInProgress,
+                        enabled = !pendingOldDataUpload && !oldDataUploadInProgress,
                         onCheckedChange = { enabled ->
-                            scope.launch {
-                                AppPreferences.dataStore.edit { it[AppPreferences.PreferenceKeys.HEALTH_CONNECT_MANUAL_SYNC_ENABLED] = enabled }
-                                if (enabled) requestHealthConnectAccess() else refreshHealthConnectStatus()
+                            if (!enabled) {
+                                scope.launch {
+                                    AppPreferences.dataStore.edit { it[AppPreferences.PreferenceKeys.HEALTH_CONNECT_OLD_DATA_UPLOADED] = false }
+                                }
+                            } else if (!healthConnectOldDataUploaded) {
+                                pendingOldDataUpload = true
+                                requestHealthConnectAccess()
                             }
                         },
                     )
-                    if (healthConnectReadEnabled || healthConnectWriteEnabled || healthConnectManualSyncEnabled) {
+                    if (healthConnectReadEnabled || healthConnectWriteEnabled || pendingOldDataUpload || oldDataUploadInProgress) {
                         SettingDivider()
                         val (statusTitle, statusSummary, statusActionLabel) = when (healthConnectStatus) {
                             HealthConnectConnectionStatus.CONNECTED -> Triple(

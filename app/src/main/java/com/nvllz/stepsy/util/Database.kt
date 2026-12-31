@@ -11,6 +11,15 @@ import java.util.TimeZone
 import java.util.concurrent.atomic.AtomicLong
 import androidx.core.database.sqlite.transaction
 
+internal data class HealthConnectDayCache(val totalSteps: Int, val hourlySteps: IntArray)
+
+internal data class HealthConnectHistoryDay(
+    val date: String,
+    val totalSteps: Int,
+    val hourlySteps: IntArray,
+    val adjustments: List<Pair<Int, Int>>,
+)
+
 internal class Database private constructor(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
     private val changes = AtomicLong()
@@ -181,13 +190,98 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
     internal fun loadAdjust(date: String): List<Adjustment> {
         val adjustments = mutableListOf<Adjustment>()
         val cursor = readableDatabase.query(
-            ADJUST_TABLE, arrayOf("minute", "delta"), "date = ?", arrayOf(date), null, null, "minute ASC"
+            ADJUST_TABLE, arrayOf("minute", "delta"), "date = ?", arrayOf(date), null, null, "minute ASC, rowid ASC"
         )
         while (cursor.moveToNext()) {
             adjustments.add(Adjustment(cursor.getInt(0), cursor.getInt(1)))
         }
         cursor.close()
         return adjustments
+    }
+
+    /** Store Health Connect's own hourly aggregate separately from Stepsy's original sensor history. */
+    internal fun saveHealthConnectDay(date: String, totalSteps: Int, hourlySteps: IntArray) {
+        require(hourlySteps.size == SLOT_COUNT) { "Expected $SLOT_COUNT hourly values" }
+        val db = writableDatabase
+        db.transaction {
+            val dailyValues = ContentValues().apply {
+                put("date", date)
+                put("steps", totalSteps.coerceAtLeast(0))
+            }
+            insertWithOnConflict(HEALTH_CONNECT_DAILY_TABLE, null, dailyValues, SQLiteDatabase.CONFLICT_REPLACE)
+            delete(HEALTH_CONNECT_HOURLY_TABLE, "date = ?", arrayOf(date))
+            for (hour in hourlySteps.indices) {
+                val count = hourlySteps[hour].coerceAtLeast(0)
+                if (count <= 0) continue
+                val values = ContentValues().apply {
+                    put("date", date)
+                    put("hour", hour)
+                    put("steps", count)
+                }
+                insertWithOnConflict(HEALTH_CONNECT_HOURLY_TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+        }
+    }
+
+    internal fun loadHealthConnectDay(date: String): HealthConnectDayCache? {
+        var total: Int? = null
+        readableDatabase.query(
+            HEALTH_CONNECT_DAILY_TABLE, arrayOf("steps"), "date = ?", arrayOf(date), null, null, null,
+        ).use { cursor -> if (cursor.moveToFirst()) total = cursor.getInt(0) }
+        val dailyTotal = total ?: return null
+        val hourly = IntArray(SLOT_COUNT)
+        readableDatabase.query(
+            HEALTH_CONNECT_HOURLY_TABLE, arrayOf("hour", "steps"), "date = ?", arrayOf(date), null, null, null,
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val hour = cursor.getInt(0)
+                if (hour in hourly.indices) hourly[hour] = cursor.getInt(1)
+            }
+        }
+        return HealthConnectDayCache(dailyTotal, hourly)
+    }
+
+    /** Mark days whose History total is an imported aggregate, so backfill never re-publishes it. */
+    internal fun markHealthConnectReadDate(date: String) = markHealthConnectDateFlag(date, "read_imported")
+
+    /** Mark days already published live, so a later history backfill cannot upload them twice. */
+    internal fun markHealthConnectWriteDate(date: String) = markHealthConnectDateFlag(date, "written_live")
+
+    private fun markHealthConnectDateFlag(date: String, column: String) {
+        require(column == "read_imported" || column == "written_live")
+        val db = writableDatabase
+        db.execSQL(
+            "INSERT OR IGNORE INTO $HEALTH_CONNECT_DATE_FLAGS_TABLE (date, read_imported, written_live) VALUES (?, 0, 0)",
+            arrayOf(date),
+        )
+        db.execSQL(
+            "UPDATE $HEALTH_CONNECT_DATE_FLAGS_TABLE SET $column = 1 WHERE date = ?",
+            arrayOf(date),
+        )
+    }
+
+    /**
+     * Read Stepsy's own historical database rows only. Health Connect aggregates and dates already
+     * written live by Stepsy are excluded. The current logical day is left to live synchronization
+     * so a pending sensor write cannot race with a historical backfill.
+     */
+    internal fun loadHealthConnectHistoryForUpload(beforeDate: String): List<HealthConnectHistoryDay> {
+        val candidates = mutableListOf<Pair<String, Int>>()
+        readableDatabase.rawQuery(
+            """SELECT h.date, h.stepsy
+               FROM $HISTORY_TABLE h
+               LEFT JOIN $HEALTH_CONNECT_DATE_FLAGS_TABLE f ON f.date = h.date
+               WHERE h.date < ? AND h.stepsy > 0
+                 AND COALESCE(f.read_imported, 0) = 0
+                 AND COALESCE(f.written_live, 0) = 0
+               ORDER BY h.date ASC""".trimIndent(),
+            arrayOf(beforeDate),
+        ).use { cursor -> while (cursor.moveToNext()) candidates.add(cursor.getString(0) to cursor.getInt(1)) }
+
+        return candidates.map { (date, total) ->
+            val adjustments = loadAdjust(date).map { it.minute to it.delta }
+            HealthConnectHistoryDay(date, total, loadSlots(date), adjustments)
+        }
     }
 
     internal fun loadSlotsRange(minDate: String, maxDate: String): List<SlotDay> {
@@ -217,6 +311,9 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
         writableDatabase.transaction {
             delete(SLOTS_TABLE, "date = ?", arrayOf(date))
             delete(ADJUST_TABLE, "date = ?", arrayOf(date))
+            delete(HEALTH_CONNECT_DAILY_TABLE, "date = ?", arrayOf(date))
+            delete(HEALTH_CONNECT_HOURLY_TABLE, "date = ?", arrayOf(date))
+            delete(HEALTH_CONNECT_DATE_FLAGS_TABLE, "date = ?", arrayOf(date))
         }
         touch(date)
     }
@@ -278,6 +375,9 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
             db.compileStatement("DELETE FROM $HISTORY_TABLE").use { it.execute() }
             db.compileStatement("DELETE FROM $SLOTS_TABLE").use { it.execute() }
             db.compileStatement("DELETE FROM $ADJUST_TABLE").use { it.execute() }
+            db.compileStatement("DELETE FROM $HEALTH_CONNECT_DAILY_TABLE").use { it.execute() }
+            db.compileStatement("DELETE FROM $HEALTH_CONNECT_HOURLY_TABLE").use { it.execute() }
+            db.compileStatement("DELETE FROM $HEALTH_CONNECT_DATE_FLAGS_TABLE").use { it.execute() }
 
             db.compileStatement(
                 "INSERT OR REPLACE INTO $HISTORY_TABLE (date, stepsy) VALUES (?, ?)"
@@ -322,6 +422,10 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
             db.execSQL(DATABASE_CREATE_SLOTS)
             db.execSQL(DATABASE_CREATE_ADJUST)
             db.execSQL(DATABASE_CREATE_ADJUST_DATE)
+            // Additive tables only: keep the existing History, Slots and Adjust tables untouched.
+            db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_DAILY)
+            db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_HOURLY)
+            db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_DATE_FLAGS)
         }
     }
 
@@ -435,6 +539,9 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
             execSQL("DELETE FROM $HISTORY_TABLE")
             execSQL("DELETE FROM $SLOTS_TABLE")
             execSQL("DELETE FROM $ADJUST_TABLE")
+            execSQL("DELETE FROM $HEALTH_CONNECT_DAILY_TABLE")
+            execSQL("DELETE FROM $HEALTH_CONNECT_HOURLY_TABLE")
+            execSQL("DELETE FROM $HEALTH_CONNECT_DATE_FLAGS_TABLE")
             for ((date, steps) in entries) {
                 val values = ContentValues().apply {
                     put("date", date)
@@ -455,6 +562,9 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
             execSQL("DELETE FROM $HISTORY_TABLE")
             execSQL("DELETE FROM $SLOTS_TABLE")
             execSQL("DELETE FROM $ADJUST_TABLE")
+            execSQL("DELETE FROM $HEALTH_CONNECT_DAILY_TABLE")
+            execSQL("DELETE FROM $HEALTH_CONNECT_HOURLY_TABLE")
+            execSQL("DELETE FROM $HEALTH_CONNECT_DATE_FLAGS_TABLE")
             for ((date, steps) in entries) {
                 val values = ContentValues().apply {
                     put("date", date)
@@ -511,6 +621,9 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
         private const val HISTORY_TABLE = "History"
         private const val SLOTS_TABLE = "Slots"
         private const val ADJUST_TABLE = "Adjust"
+        private const val HEALTH_CONNECT_DAILY_TABLE = "HealthConnectDaily"
+        private const val HEALTH_CONNECT_HOURLY_TABLE = "HealthConnectHourly"
+        private const val HEALTH_CONNECT_DATE_FLAGS_TABLE = "HealthConnectDateFlags"
         private const val DATABASE_CREATE_HISTORY = """
             CREATE TABLE IF NOT EXISTS $HISTORY_TABLE (
                 date TEXT PRIMARY KEY,
@@ -531,6 +644,27 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
                 minute INTEGER NOT NULL,
                 delta INTEGER NOT NULL
             )
+        """
+        private const val DATABASE_CREATE_HEALTH_CONNECT_DAILY = """
+            CREATE TABLE IF NOT EXISTS $HEALTH_CONNECT_DAILY_TABLE (
+                date TEXT PRIMARY KEY,
+                steps INTEGER NOT NULL
+            ) WITHOUT ROWID
+        """
+        private const val DATABASE_CREATE_HEALTH_CONNECT_HOURLY = """
+            CREATE TABLE IF NOT EXISTS $HEALTH_CONNECT_HOURLY_TABLE (
+                date TEXT NOT NULL,
+                hour INTEGER NOT NULL,
+                steps INTEGER NOT NULL,
+                PRIMARY KEY(date, hour)
+            ) WITHOUT ROWID
+        """
+        private const val DATABASE_CREATE_HEALTH_CONNECT_DATE_FLAGS = """
+            CREATE TABLE IF NOT EXISTS $HEALTH_CONNECT_DATE_FLAGS_TABLE (
+                date TEXT PRIMARY KEY,
+                read_imported INTEGER NOT NULL DEFAULT 0,
+                written_live INTEGER NOT NULL DEFAULT 0
+            ) WITHOUT ROWID
         """
         private const val DATABASE_CREATE_ADJUST_DATE =
             "CREATE INDEX IF NOT EXISTS ${ADJUST_TABLE}_date ON $ADJUST_TABLE(date)"

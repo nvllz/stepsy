@@ -10,9 +10,21 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.request.AggregateRequest
+import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import com.nvllz.stepsy.util.Util
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+
+internal data class HealthConnectStepWrite(
+    val start: Instant,
+    val end: Instant,
+    val count: Long,
+    val clientRecordId: String,
+    val clientRecordVersion: Long,
+    val manual: Boolean = false,
+)
 
 internal class HealthConnectManager(context: Context) : HealthConnectBackend {
     private val appContext = context.applicationContext
@@ -70,6 +82,114 @@ internal class HealthConnectManager(context: Context) : HealthConnectBackend {
             ),
         )
         return (response[StepsRecord.COUNT_TOTAL] ?: 0L).coerceAtLeast(0L)
+    }
+
+    /**
+     * Reads Health Connect's deduplicated hourly aggregate. The returned array is indexed by the
+     * device's local wall-clock hour, matching the existing Stepsy hourly chart storage.
+     */
+    suspend fun aggregateHourlySteps(start: Instant, end: Instant): IntArray {
+        val client = clientOrNull() ?: throw IllegalStateException("Health Connect is unavailable")
+        if (READ_STEPS_PERMISSION !in client.permissionController.getGrantedPermissions()) {
+            throw SecurityException("READ_STEPS permission has not been granted")
+        }
+        val buckets = client.aggregateGroupByDuration(
+            AggregateGroupByDurationRequest(
+                metrics = setOf(StepsRecord.COUNT_TOTAL),
+                timeRangeFilter = TimeRangeFilter.between(start, end),
+                timeRangeSlicer = Duration.ofHours(1),
+            ),
+        )
+        val zone = ZoneId.systemDefault()
+        val hourly = IntArray(24)
+        for (bucket in buckets) {
+            val hour = bucket.startTime.atZone(zone).hour
+            val count = (bucket.result[StepsRecord.COUNT_TOTAL] ?: 0L)
+                .coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            hourly[hour] = (hourly[hour].toLong() + count).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        }
+        return hourly
+    }
+
+    /**
+     * Reads hourly Health Connect aggregates for a multi-day range, grouped by Stepsy's logical
+     * date. Empty buckets are omitted by Health Connect, so only hours with records are returned.
+     */
+    suspend fun aggregateHourlyStepsByDate(start: Instant, end: Instant): Map<String, IntArray> {
+        val client = clientOrNull() ?: throw IllegalStateException("Health Connect is unavailable")
+        if (READ_STEPS_PERMISSION !in client.permissionController.getGrantedPermissions()) {
+            throw SecurityException("READ_STEPS permission has not been granted")
+        }
+        val zone = ZoneId.systemDefault()
+        val byDate = linkedMapOf<String, IntArray>()
+        var chunkStart = start
+        // Bound each response while preserving local day/hour boundaries across DST changes.
+        while (chunkStart.isBefore(end)) {
+            val nextLocalBoundary = chunkStart.atZone(zone).toLocalDateTime()
+                .plusDays(90)
+                .atZone(zone)
+                .toInstant()
+            val chunkEnd = if (nextLocalBoundary.isBefore(end)) nextLocalBoundary else end
+            val buckets = client.aggregateGroupByDuration(
+                AggregateGroupByDurationRequest(
+                    metrics = setOf(StepsRecord.COUNT_TOTAL),
+                    timeRangeFilter = TimeRangeFilter.between(chunkStart, chunkEnd),
+                    timeRangeSlicer = Duration.ofHours(1),
+                ),
+            )
+            for (bucket in buckets) {
+                val count = (bucket.result[StepsRecord.COUNT_TOTAL] ?: 0L).coerceAtLeast(0L)
+                if (count == 0L) continue
+                val bucketStart = bucket.startTime
+                val logicalDate = Util.label(bucketStart.toEpochMilli())
+                val hour = bucketStart.atZone(zone).hour
+                val hourly = byDate.getOrPut(logicalDate) { IntArray(24) }
+                hourly[hour] = (hourly[hour].toLong() + count)
+                    .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            }
+            chunkStart = chunkEnd
+        }
+        return byDate
+    }
+
+    /**
+     * Uploads Stepsy-owned historical records in bounded batches. Stable client IDs make retries
+     * idempotent and a newer version updates the same record instead of creating a duplicate.
+     */
+    suspend fun writeStepsBatch(records: List<HealthConnectStepWrite>) {
+        if (records.isEmpty()) return
+        val client = clientOrNull() ?: throw IllegalStateException("Health Connect is unavailable")
+        if (WRITE_STEPS_PERMISSION !in client.permissionController.getGrantedPermissions()) {
+            throw SecurityException("WRITE_STEPS permission has not been granted")
+        }
+        val zone = ZoneId.systemDefault()
+        for (batch in records.chunked(1_000)) {
+            val healthRecords = batch.map { item ->
+                require(item.count > 0L) { "Step count must be positive" }
+                require(item.end.isAfter(item.start)) { "Step interval must have a positive duration" }
+                StepsRecord(
+                    startTime = item.start,
+                    startZoneOffset = zone.rules.getOffset(item.start),
+                    endTime = item.end,
+                    endZoneOffset = zone.rules.getOffset(item.end),
+                    count = item.count,
+                    metadata = if (item.manual) {
+                        Metadata.manualEntry(
+                            clientRecordId = item.clientRecordId,
+                            clientRecordVersion = item.clientRecordVersion,
+                            device = Device(type = Device.TYPE_PHONE),
+                        )
+                    } else {
+                        Metadata.autoRecorded(
+                            device = Device(type = Device.TYPE_PHONE),
+                            clientRecordId = item.clientRecordId,
+                            clientRecordVersion = item.clientRecordVersion,
+                        )
+                    },
+                )
+            }
+            client.insertRecords(healthRecords)
+        }
     }
 
     /** Writes only Stepsy-originated steps. Callers must never pass a Health Connect aggregate here. */
