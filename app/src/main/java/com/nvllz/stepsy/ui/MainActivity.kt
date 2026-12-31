@@ -52,6 +52,23 @@ import kotlinx.coroutines.launch
 
 internal class MainActivity : AppCompatActivity() {
 
+    override fun onStart() {
+        super.onStart()
+        requestHealthConnectStepFlush()
+    }
+
+    override fun onUserLeaveHint() {
+        requestHealthConnectStepFlush()
+        super.onUserLeaveHint()
+    }
+
+    private fun requestHealthConnectStepFlush() {
+        if (!AppPreferences.healthConnectWriteEnabled || !MotionService.isRunning) return
+        runCatching {
+            startService(Intent(this, MotionService::class.java).setAction(MotionService.ACTION_FLUSH_HEALTH_CONNECT))
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         Util.applyTheme(AppPreferences.theme)
         enableEdgeToEdge()

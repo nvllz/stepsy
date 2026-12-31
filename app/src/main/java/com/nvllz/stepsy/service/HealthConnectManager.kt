@@ -199,6 +199,7 @@ internal class HealthConnectManager(context: Context) : HealthConnectBackend {
         count: Long,
         clientRecordId: String,
         manual: Boolean = false,
+        clientRecordVersion: Long = 0L,
     ) {
         require(count > 0L) { "Step count must be positive" }
         require(end.isAfter(start)) { "Step interval must have a positive duration" }
@@ -216,14 +217,14 @@ internal class HealthConnectManager(context: Context) : HealthConnectBackend {
             metadata = if (manual) {
                 Metadata.manualEntry(
                     clientRecordId = clientRecordId,
-                    clientRecordVersion = 0L,
+                    clientRecordVersion = clientRecordVersion,
                     device = Device(type = Device.TYPE_PHONE),
                 )
             } else {
                 Metadata.autoRecorded(
                     device = Device(type = Device.TYPE_PHONE),
                     clientRecordId = clientRecordId,
-                    clientRecordVersion = 0L,
+                    clientRecordVersion = clientRecordVersion,
                 )
             },
         )
