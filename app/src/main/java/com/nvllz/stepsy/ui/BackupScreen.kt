@@ -427,7 +427,7 @@ fun BackupScreen(onBack: () -> Unit) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_frequency),
+                            painterResource(R.drawable.ic_auto_backups),
                             null,
                             tint = cardColors.accent,
                             modifier = Modifier.size(26.dp),
