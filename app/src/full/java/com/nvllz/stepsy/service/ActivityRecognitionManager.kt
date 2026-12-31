@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 internal class ActivityRecognitionManager(
     private val context: Context,
     private val onWalkingStopped: (() -> Unit)? = null,
+    private val onWalkingStarted: (() -> Unit)? = null,
 ) {
 
     private var pendingIntent: PendingIntent? = null
@@ -128,6 +129,7 @@ internal class ActivityRecognitionManager(
                 val wasWalking = isWalking
                 isWalking = detectedWalking
                 if (wasWalking && !isWalking) onWalkingStopped?.invoke()
+                else if (!wasWalking && isWalking) onWalkingStarted?.invoke()
             }
         }
 

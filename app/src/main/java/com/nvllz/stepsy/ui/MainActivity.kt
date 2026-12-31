@@ -57,11 +57,6 @@ internal class MainActivity : AppCompatActivity() {
         requestHealthConnectStepFlush()
     }
 
-    override fun onUserLeaveHint() {
-        requestHealthConnectStepFlush()
-        super.onUserLeaveHint()
-    }
-
     private fun requestHealthConnectStepFlush() {
         if ((!AppPreferences.healthConnectReadEnabled && !AppPreferences.healthConnectWriteEnabled) ||
             !MotionService.isRunning
@@ -146,14 +141,6 @@ internal class MainActivity : AppCompatActivity() {
             val selectedHealthConnectNow = AppPreferences.isHealthConnectSelected
             if (healthConnectSelected != selectedHealthConnectNow) snapshotTick++
             healthConnectSelected = selectedHealthConnectNow
-            if (healthConnectSelected) {
-                runCatching {
-                    ContextCompat.startForegroundService(
-                        ctx,
-                        Intent(ctx, MotionService::class.java).setAction(MotionService.ACTION_REFRESH_HEALTH_CONNECT),
-                    )
-                }
-            }
             if (Util.todayDateString() != lastDate || (!onboarding && readDisplayPrefs() != launchPrefs)) recreate()
             onPauseOrDispose {}
         }

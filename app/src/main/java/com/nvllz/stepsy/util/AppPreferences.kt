@@ -23,9 +23,9 @@ import java.util.Locale
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_preferences")
 
 object AppPreferences {
-    const val DEFAULT_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES = 10
-    const val MIN_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES = 5
-    const val MAX_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES = 30
+    const val DEFAULT_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES = 15
+    const val MIN_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES = 1
+    const val MAX_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES = 1_440
 
     object PreferenceKeys {
         val STEPS                                = intPreferencesKey("STEPS")

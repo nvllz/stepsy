@@ -64,6 +64,7 @@ import com.nvllz.stepsy.BuildConfig
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.service.HealthConnectConnectionStatus
 import com.nvllz.stepsy.service.HealthConnectManager
+import com.nvllz.stepsy.service.HealthConnectSyncPolicy
 import com.nvllz.stepsy.service.HealthConnectHistoryUploader
 import com.nvllz.stepsy.service.HealthConnectAvailability
 import com.nvllz.stepsy.service.MotionService
@@ -170,12 +171,6 @@ fun SettingsScreen(onBack: () -> Unit) {
             .map { (value, label) -> value.toInt() to label }
     }
     val languageOptions = remember(ctx) { entriesZip(ctx, R.array.language_names, R.array.language_values) }
-    val healthConnectSyncIntervalOptions = listOf(
-        5 to stringResource(R.string.health_connect_sync_interval_5),
-        10 to stringResource(R.string.health_connect_sync_interval_10),
-        15 to stringResource(R.string.health_connect_sync_interval_15),
-        30 to stringResource(R.string.health_connect_sync_interval_30),
-    )
     val healthConnectSyncIntervalSummary = stringResource(
         R.string.health_connect_sync_interval_summary,
         healthConnectSyncIntervalMinutes,
@@ -338,9 +333,6 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     LifecycleResumeEffect(Unit) {
         refreshHealthConnectStatus()
-        if (AppPreferences.isHealthConnectSelected) {
-            sendHealthConnectServiceAction(MotionService.ACTION_REFRESH_HEALTH_CONNECT)
-        }
         onPauseOrDispose { }
     }
     var showAccentSettings by rememberSaveable { mutableStateOf(false) }
@@ -852,16 +844,24 @@ fun SettingsScreen(onBack: () -> Unit) {
             onDismiss = { activeDialog = null },
         )
 
-        SettingsDialogState.HealthConnectSyncInterval -> ChoiceDialog(
+        SettingsDialogState.HealthConnectSyncInterval -> NumberFieldDialog(
             title = stringResource(R.string.health_connect_sync_interval_title),
-            options = healthConnectSyncIntervalOptions,
-            selected = healthConnectSyncIntervalMinutes,
-            description = stringResource(R.string.health_connect_sync_interval_description),
-            onSelect = { chosen ->
+            initial = healthConnectSyncIntervalMinutes.toString(),
+            suffix = stringResource(R.string.health_connect_sync_interval_unit),
+            isValid = { input ->
+                val minutes = input.toIntOrNull() ?: return@NumberFieldDialog false
+                minutes in AppPreferences.MIN_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES..
+                    AppPreferences.MAX_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES
+            },
+            supporting = {
+                Text(stringResource(R.string.health_connect_sync_interval_recommended))
+            },
+            onConfirm = { input ->
                 activeDialog = null
                 scope.launch {
                     AppPreferences.dataStore.edit { prefs ->
-                        prefs[AppPreferences.PreferenceKeys.HEALTH_CONNECT_SYNC_INTERVAL_MINUTES] = chosen
+                        prefs[AppPreferences.PreferenceKeys.HEALTH_CONNECT_SYNC_INTERVAL_MINUTES] =
+                            HealthConnectSyncPolicy.clampIntervalMinutes(input.toInt())
                     }
                     sendHealthConnectServiceAction(MotionService.ACTION_HEALTH_CONNECT_INTERVAL_CHANGED)
                 }

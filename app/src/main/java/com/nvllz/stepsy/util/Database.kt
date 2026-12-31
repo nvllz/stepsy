@@ -10,6 +10,8 @@ import java.util.Calendar
 import java.util.TimeZone
 import java.util.concurrent.atomic.AtomicLong
 import androidx.core.database.sqlite.transaction
+import com.nvllz.stepsy.service.HealthConnectSensorBatch
+import java.time.Instant
 
 internal data class HealthConnectDayCache(val totalSteps: Int, val hourlySteps: IntArray)
 
@@ -241,6 +243,59 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
         return HealthConnectDayCache(dailyTotal, hourly)
     }
 
+
+    /** Store a pending timestamped sensor batch so closing or killing the process cannot lose it. */
+    internal fun savePendingHealthConnectSensorBatch(batch: HealthConnectSensorBatch) {
+        val values = ContentValues().apply {
+            put("client_record_id", batch.clientRecordId)
+            put("date", batch.date)
+            put("hour", batch.hour)
+            put("start_ms", batch.start.toEpochMilli())
+            put("end_ms", batch.end.toEpochMilli())
+            put("steps", batch.count)
+            put("client_record_version", batch.clientRecordVersion)
+        }
+        writableDatabase.insertWithOnConflict(
+            HEALTH_CONNECT_PENDING_WRITES_TABLE,
+            null,
+            values,
+            SQLiteDatabase.CONFLICT_REPLACE,
+        )
+    }
+
+    /** Pending batches are replayed in their original chronological order on service startup. */
+    internal fun loadPendingHealthConnectSensorBatches(): List<HealthConnectSensorBatch> {
+        val batches = mutableListOf<HealthConnectSensorBatch>()
+        readableDatabase.query(
+            HEALTH_CONNECT_PENDING_WRITES_TABLE,
+            arrayOf("date", "hour", "start_ms", "end_ms", "steps", "client_record_id", "client_record_version"),
+            null, null, null, null, "start_ms ASC, rowid ASC",
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                batches.add(
+                    HealthConnectSensorBatch(
+                        date = cursor.getString(0),
+                        hour = cursor.getInt(1),
+                        start = Instant.ofEpochMilli(cursor.getLong(2)),
+                        end = Instant.ofEpochMilli(cursor.getLong(3)),
+                        count = cursor.getLong(4),
+                        clientRecordId = cursor.getString(5),
+                        clientRecordVersion = cursor.getLong(6),
+                    ),
+                )
+            }
+        }
+        return batches
+    }
+
+    internal fun deletePendingHealthConnectSensorBatch(clientRecordId: String) {
+        writableDatabase.delete(
+            HEALTH_CONNECT_PENDING_WRITES_TABLE,
+            "client_record_id = ?",
+            arrayOf(clientRecordId),
+        )
+    }
+
     /** Mark days whose History total is an imported aggregate, so backfill never re-publishes it. */
     internal fun markHealthConnectReadDate(date: String) = markHealthConnectDateFlag(date, "read_imported")
 
@@ -323,6 +378,7 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
             delete(HEALTH_CONNECT_DAILY_TABLE, "date = ?", arrayOf(date))
             delete(HEALTH_CONNECT_HOURLY_TABLE, "date = ?", arrayOf(date))
             delete(HEALTH_CONNECT_DATE_FLAGS_TABLE, "date = ?", arrayOf(date))
+            delete(HEALTH_CONNECT_PENDING_WRITES_TABLE, "date = ?", arrayOf(date))
         }
         touch(date)
     }
@@ -387,6 +443,7 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
             db.compileStatement("DELETE FROM $HEALTH_CONNECT_DAILY_TABLE").use { it.execute() }
             db.compileStatement("DELETE FROM $HEALTH_CONNECT_HOURLY_TABLE").use { it.execute() }
             db.compileStatement("DELETE FROM $HEALTH_CONNECT_DATE_FLAGS_TABLE").use { it.execute() }
+            db.compileStatement("DELETE FROM $HEALTH_CONNECT_PENDING_WRITES_TABLE").use { it.execute() }
 
             db.compileStatement(
                 "INSERT OR REPLACE INTO $HISTORY_TABLE (date, stepsy) VALUES (?, ?)"
@@ -435,19 +492,22 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
             db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_DAILY)
             db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_HOURLY)
             db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_DATE_FLAGS)
+            db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_PENDING_WRITES)
         }
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         Log.i(TAG, "Upgrading database from version $oldVersion to $newVersion")
-        when (oldVersion) {
-            1    -> migrateV1ToV2(db)
-            else -> {
-                Log.w(TAG, "Unknown database version $oldVersion, recreating")
-                db.execSQL("DROP TABLE IF EXISTS $HISTORY_TABLE")
-                onCreate(db)
-            }
-        }
+        // All upgrades after v1 are additive. Never drop History, Slots or Adjust: those tables
+        // contain the user's existing step history.
+        if (oldVersion <= 1) migrateV1ToV2(db)
+        db.execSQL(DATABASE_CREATE_SLOTS)
+        db.execSQL(DATABASE_CREATE_ADJUST)
+        db.execSQL(DATABASE_CREATE_ADJUST_DATE)
+        db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_DAILY)
+        db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_HOURLY)
+        db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_DATE_FLAGS)
+        db.execSQL(DATABASE_CREATE_HEALTH_CONNECT_PENDING_WRITES)
     }
 
     private fun migrateV1ToV2(db: SQLiteDatabase) {
@@ -551,6 +611,7 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
             execSQL("DELETE FROM $HEALTH_CONNECT_DAILY_TABLE")
             execSQL("DELETE FROM $HEALTH_CONNECT_HOURLY_TABLE")
             execSQL("DELETE FROM $HEALTH_CONNECT_DATE_FLAGS_TABLE")
+            execSQL("DELETE FROM $HEALTH_CONNECT_PENDING_WRITES_TABLE")
             for ((date, steps) in entries) {
                 val values = ContentValues().apply {
                     put("date", date)
@@ -574,6 +635,7 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
             execSQL("DELETE FROM $HEALTH_CONNECT_DAILY_TABLE")
             execSQL("DELETE FROM $HEALTH_CONNECT_HOURLY_TABLE")
             execSQL("DELETE FROM $HEALTH_CONNECT_DATE_FLAGS_TABLE")
+            execSQL("DELETE FROM $HEALTH_CONNECT_PENDING_WRITES_TABLE")
             for ((date, steps) in entries) {
                 val values = ContentValues().apply {
                     put("date", date)
@@ -624,7 +686,7 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
     companion object {
         private const val TAG = "Database"
         private const val DATABASE_NAME = "Stepsy"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
         internal const val SLOT_MINUTES = 60
         internal const val SLOT_COUNT = 1440 / SLOT_MINUTES
         private const val HISTORY_TABLE = "History"
@@ -633,6 +695,7 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
         private const val HEALTH_CONNECT_DAILY_TABLE = "HealthConnectDaily"
         private const val HEALTH_CONNECT_HOURLY_TABLE = "HealthConnectHourly"
         private const val HEALTH_CONNECT_DATE_FLAGS_TABLE = "HealthConnectDateFlags"
+        private const val HEALTH_CONNECT_PENDING_WRITES_TABLE = "HealthConnectPendingSensorWrites"
         private const val DATABASE_CREATE_HISTORY = """
             CREATE TABLE IF NOT EXISTS $HISTORY_TABLE (
                 date TEXT PRIMARY KEY,
@@ -674,6 +737,17 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
                 read_imported INTEGER NOT NULL DEFAULT 0,
                 written_live INTEGER NOT NULL DEFAULT 0
             ) WITHOUT ROWID
+        """
+        private const val DATABASE_CREATE_HEALTH_CONNECT_PENDING_WRITES = """
+            CREATE TABLE IF NOT EXISTS $HEALTH_CONNECT_PENDING_WRITES_TABLE (
+                client_record_id TEXT PRIMARY KEY,
+                date TEXT NOT NULL,
+                hour INTEGER NOT NULL,
+                start_ms INTEGER NOT NULL,
+                end_ms INTEGER NOT NULL,
+                steps INTEGER NOT NULL,
+                client_record_version INTEGER NOT NULL
+            )
         """
         private const val DATABASE_CREATE_ADJUST_DATE =
             "CREATE INDEX IF NOT EXISTS ${ADJUST_TABLE}_date ON $ADJUST_TABLE(date)"
