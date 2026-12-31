@@ -11,6 +11,7 @@ import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.AggregateGroupByDurationRequest
+import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import com.nvllz.stepsy.util.Util
 import java.time.Duration
@@ -82,6 +83,38 @@ internal class HealthConnectManager(context: Context) : HealthConnectBackend {
             ),
         )
         return (response[StepsRecord.COUNT_TOTAL] ?: 0L).coerceAtLeast(0L)
+    }
+
+    /**
+     * Returns true when another app already has step records overlapping this interval.
+     * This prevents Stepsy from publishing the same hardware-counter steps that the phone's
+     * system/Pixel source has already written to Health Connect.
+     */
+    suspend fun hasExternalStepRecords(start: Instant, end: Instant): Boolean {
+        require(end.isAfter(start)) { "Step interval must have a positive duration" }
+        val client = clientOrNull() ?: throw IllegalStateException("Health Connect is unavailable")
+        val permissions = client.permissionController.getGrantedPermissions()
+        if (READ_STEPS_PERMISSION !in permissions) {
+            throw SecurityException("READ_STEPS permission is required to check for duplicate step records")
+        }
+
+        var pageToken: String? = null
+        do {
+            val response = client.readRecords(
+                ReadRecordsRequest(
+                    recordType = StepsRecord::class,
+                    timeRangeFilter = TimeRangeFilter.between(start, end),
+                    pageSize = 1_000,
+                    pageToken = pageToken,
+                ),
+            )
+            if (response.records.any { it.metadata.dataOrigin.packageName != appContext.packageName }) {
+                return true
+            }
+            pageToken = response.pageToken
+        } while (pageToken != null)
+
+        return false
     }
 
     /**

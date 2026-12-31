@@ -83,4 +83,19 @@ class StepDataSourceTest {
         ))
     }
 
+    @Test
+    fun keepsExistingSensorStepsWhenHealthConnectInitiallyReturnsZero() {
+        assertEquals(4_250, mergeHealthConnectAndBuiltInSteps(0, 4_250))
+    }
+
+    @Test
+    fun usesHealthConnectWhenItsDeduplicatedAggregateIsHigher() {
+        assertEquals(6_100, mergeHealthConnectAndBuiltInSteps(6_100, 4_250))
+    }
+
+    @Test
+    fun neverProducesNegativeMergedSteps() {
+        assertEquals(0, mergeHealthConnectAndBuiltInSteps(-10, -20))
+    }
+
 }

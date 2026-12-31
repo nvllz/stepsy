@@ -247,6 +247,15 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
     /** Mark days already published live, so a later history backfill cannot upload them twice. */
     internal fun markHealthConnectWriteDate(date: String) = markHealthConnectDateFlag(date, "written_live")
 
+    /** Whether Stepsy has already handled this date through live Health Connect synchronization. */
+    internal fun hasHealthConnectWriteDate(date: String): Boolean {
+        readableDatabase.query(
+            HEALTH_CONNECT_DATE_FLAGS_TABLE, arrayOf("written_live"), "date = ?", arrayOf(date), null, null, null,
+        ).use { cursor ->
+            return cursor.moveToFirst() && cursor.getInt(0) != 0
+        }
+    }
+
     private fun markHealthConnectDateFlag(date: String, column: String) {
         require(column == "read_imported" || column == "written_live")
         val db = writableDatabase

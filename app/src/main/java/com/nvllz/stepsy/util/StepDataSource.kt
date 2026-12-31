@@ -44,3 +44,14 @@ internal fun restoreBuiltInSensorDailyTotal(
         appTotalSteps.coerceAtLeast(0)
     else -> 0
 }
+
+
+/**
+ * Preserve the already-counted local sensor total when Health Connect reading is enabled.
+ * Health Connect may initially return zero while device data is still syncing; using the greater
+ * value prevents the source switch from resetting today's visible count.
+ */
+internal fun mergeHealthConnectAndBuiltInSteps(
+    healthConnectSteps: Int,
+    builtInSensorSteps: Int,
+): Int = maxOf(healthConnectSteps.coerceAtLeast(0), builtInSensorSteps.coerceAtLeast(0))

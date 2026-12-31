@@ -166,7 +166,7 @@
     <string name="health_connect_read_title">Read steps from Health Connect</string>
     <string name="health_connect_read_summary">Bring steps from another device/app into Stepsy. Read-only mode can cause duplicates. Recommended: enable reading and writing.</string>
     <string name="health_connect_write_title">Write Stepsy sensor steps</string>
-    <string name="health_connect_write_summary">Share Stepsy sensor steps and manual additions with other apps. Your local total stays independent. Recommended: enable reading and writing.</string>
+    <string name="health_connect_write_summary">Share Stepsy steps with other apps. Read access also checks overlapping records to avoid duplicates.</string>
     <string name="health_connect_backfill_title">Upload old data to Health Connect</string>
     <string name="health_connect_backfill_summary">Uploads your saved Stepsy history to Health Connect. Older days may include already imported steps; review your Health Connect history and back up your data first.</string>
     <string name="health_connect_backfill_success">Uploaded %1$d historical days in %2$d records to Health Connect.</string>

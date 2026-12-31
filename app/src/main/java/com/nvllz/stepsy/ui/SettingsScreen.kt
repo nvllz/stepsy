@@ -201,7 +201,9 @@ fun SettingsScreen(onBack: () -> Unit) {
             val status = withContext(Dispatchers.IO) {
                 healthConnectManager.connectionStatus(
                     wasConnected,
-                    needsRead = AppPreferences.healthConnectReadEnabled,
+                    // Read access is also used privately to detect overlapping records before
+                    // writing, even when the user has disabled Health Connect as the display source.
+                    needsRead = AppPreferences.healthConnectReadEnabled || AppPreferences.healthConnectWriteEnabled,
                     needsWrite = AppPreferences.healthConnectWriteEnabled,
                 )
             }
@@ -252,17 +254,18 @@ fun SettingsScreen(onBack: () -> Unit) {
     ) { _ ->
         scope.launch {
             val permissions = withContext(Dispatchers.IO) {
-                val readGranted = !AppPreferences.healthConnectReadEnabled || healthConnectManager.hasReadStepsPermission()
-                val writeGranted = !AppPreferences.healthConnectWriteEnabled && !pendingOldDataUpload ||
-                    healthConnectManager.hasWriteStepsPermission()
-                (readGranted && writeGranted) to writeGranted
+                val readRequired = AppPreferences.healthConnectReadEnabled ||
+                    AppPreferences.healthConnectWriteEnabled || pendingOldDataUpload
+                val readGranted = !readRequired || healthConnectManager.hasReadStepsPermission()
+                val writeRequired = AppPreferences.healthConnectWriteEnabled || pendingOldDataUpload
+                val writeGranted = !writeRequired || healthConnectManager.hasWriteStepsPermission()
+                (readGranted && writeGranted) to (readGranted && writeGranted)
             }
             if (permissions.first) {
                 withContext(Dispatchers.IO) { AppPreferences.healthConnectWasConnected = true }
                 sendHealthConnectServiceAction(MotionService.ACTION_REFRESH_HEALTH_CONNECT)
             }
-            // Historical upload needs WRITE_STEPS only. Do not block it just because an unrelated
-            // READ_STEPS permission was declined while the read toggle is enabled.
+            // Historical upload also checks existing records before inserting to avoid duplicates.
             if (pendingOldDataUpload && permissions.second) {
                 runOldDataUpload()
             } else if (pendingOldDataUpload) {
@@ -279,7 +282,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                 HealthConnectAvailability.AVAILABLE -> {
                     val missing = withContext(Dispatchers.IO) {
                         buildSet {
-                            if (AppPreferences.healthConnectReadEnabled && !healthConnectManager.hasReadStepsPermission()) {
+                            if ((AppPreferences.healthConnectReadEnabled || AppPreferences.healthConnectWriteEnabled || pendingOldDataUpload) &&
+                                !healthConnectManager.hasReadStepsPermission()
+                            ) {
                                 add(HealthConnectManager.READ_STEPS_PERMISSION)
                             }
                             if ((AppPreferences.healthConnectWriteEnabled || pendingOldDataUpload) && !healthConnectManager.hasWriteStepsPermission()) {
