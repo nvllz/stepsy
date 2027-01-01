@@ -42,15 +42,25 @@ object BackupScheduler {
         val periodicBackupWorkInfos = workManager.getWorkInfosForUniqueWork(PERIODIC_BACKUP_WORK_NAME)
             .get()
 
-        val needsReschedule = periodicBackupWorkInfos.isEmpty() ||
-                periodicBackupWorkInfos.all {
-                    it.state == WorkInfo.State.CANCELLED ||
-                            it.state == WorkInfo.State.FAILED
-                }
+        if (periodicBackupWorkInfos.any { it.state == WorkInfo.State.RUNNING }) {
+            Log.d(TAG, "Backup already running")
+            return
+        }
 
-        if (needsReschedule) {
+        val hasActiveWork = periodicBackupWorkInfos.any {
+            it.state == WorkInfo.State.ENQUEUED ||
+                    it.state == WorkInfo.State.BLOCKED
+        }
+        val nextBackupTime = getNextBackupTime(context)
+        val now = System.currentTimeMillis()
+        val overdue = nextBackupTime > 0L && nextBackupTime <= now
+
+        if (overdue) {
+            Log.d(TAG, "Backup overdue - running catch-up backup")
+            scheduleBackup(context, immediate = true, anchorMillis = nextBackupTime)
+        } else if (!hasActiveWork) {
             Log.d(TAG, "Backup needs to be rescheduled")
-            scheduleBackup(context)
+            scheduleBackup(context, anchorMillis = nextBackupTime.takeIf { it > now })
         } else {
             Log.d(TAG, "Backup already scheduled properly")
         }
@@ -64,7 +74,7 @@ object BackupScheduler {
         return prefs.getLong("next_backup_time", 0L)
     }
 
-    fun scheduleBackup(context: Context, immediate: Boolean = false) {
+    fun scheduleBackup(context: Context, immediate: Boolean = false, anchorMillis: Long? = null) {
         Log.d(TAG, "Scheduling backup...")
         cancelBackup(context)
 
@@ -79,9 +89,8 @@ object BackupScheduler {
         }
 
         val backupIntervalDays = AppPreferences.backupFrequency.toLong()
-        val initialDelay = calculateNextBackupTime(backupIntervalDays)
-
-        val nextRunMillis = System.currentTimeMillis() + initialDelay
+        val nextRunMillis = resolveNextRunMillis(backupIntervalDays, anchorMillis)
+        val initialDelay = (nextRunMillis - System.currentTimeMillis()).coerceAtLeast(0L)
         val nextRunTime = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
             .format(Date(nextRunMillis))
 
@@ -128,6 +137,23 @@ object BackupScheduler {
             ExistingWorkPolicy.REPLACE,
             work
         )
+    }
+
+    private fun resolveNextRunMillis(intervalDays: Long, anchorMillis: Long?): Long {
+        val now = System.currentTimeMillis()
+        if (anchorMillis == null || anchorMillis <= 0L) {
+            return now + calculateNextBackupTime(intervalDays)
+        }
+        val next = Calendar.getInstance().apply { timeInMillis = anchorMillis }
+        var guard = 0
+        while (next.timeInMillis <= now && guard < 1000) {
+            next.add(Calendar.DAY_OF_MONTH, intervalDays.toInt())
+            guard++
+        }
+        if (next.timeInMillis <= now) {
+            return now + calculateNextBackupTime(intervalDays)
+        }
+        return next.timeInMillis
     }
 
     internal fun calculateNextBackupTime(intervalDays: Long): Long {
@@ -204,6 +230,9 @@ class BackupWorker(context: Context, workerParams: WorkerParameters) : Coroutine
             return Result.success()
         }
 
+        val isPeriodicBackup = tags.contains("backup_and_cleanup")
+        val scheduledTime = if (isPeriodicBackup) BackupScheduler.getNextBackupTime(applicationContext) else 0L
+
         return try {
             when {
                 tags.contains("cleanup") -> {
@@ -221,10 +250,13 @@ class BackupWorker(context: Context, workerParams: WorkerParameters) : Coroutine
                     if (backupResult == Result.success()) {
                         Log.d(TAG, "Backup successful, now running cleanup")
                         cleanupOldBackups()
-                        BackupScheduler.scheduleBackup(applicationContext)
+                        BackupScheduler.scheduleBackup(applicationContext, anchorMillis = scheduledTime.takeIf { it > 0L })
                         Result.success()
                     } else {
                         Log.w(TAG, "Backup failed, skipping cleanup")
+                        if (backupResult == Result.failure()) {
+                            BackupScheduler.scheduleBackup(applicationContext, anchorMillis = scheduledTime.takeIf { it > 0L })
+                        }
                         backupResult
                     }
                 }
@@ -235,7 +267,14 @@ class BackupWorker(context: Context, workerParams: WorkerParameters) : Coroutine
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in doWork", e)
-            if (runAttemptCount < 3) Result.retry() else Result.failure()
+            if (runAttemptCount < 3) {
+                Result.retry()
+            } else {
+                if (isPeriodicBackup) {
+                    BackupScheduler.scheduleBackup(applicationContext, anchorMillis = scheduledTime.takeIf { it > 0L })
+                }
+                Result.failure()
+            }
         }
     }
 
@@ -434,10 +473,14 @@ class BackupWorker(context: Context, workerParams: WorkerParameters) : Coroutine
         val frequency = AppPreferences.backupFrequency
         if (frequency <= 0) return
 
-        val nextBackupMillis = System.currentTimeMillis() +
-                BackupScheduler.calculateNextBackupTime(frequency.toLong())
-
         val prefs = context.getSharedPreferences("backup_prefs", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val existing = prefs.getLong("next_backup_time", 0L)
+        val nextBackupMillis = if (existing > now) {
+            existing
+        } else {
+            now + BackupScheduler.calculateNextBackupTime(frequency.toLong())
+        }
         prefs.edit {
             putLong("next_backup_time", nextBackupMillis)
         }
