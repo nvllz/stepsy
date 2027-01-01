@@ -171,6 +171,7 @@ internal class MotionService : Service() {
             val delta = deltaFresh(value)
             if (mCachedVehicleFilter && activityRecognitionManager.isInVehicle) return
 
+            rollOverDayIfNeeded()
             mTodaysSteps += delta
             if (delta > 0 && mCachedHourly == true) recordSlot(eventTimestamp, delta)
             checkMilestones()
@@ -245,44 +246,7 @@ internal class MotionService : Service() {
 
     private fun handleStepUpdate(manualStepCountChange: Boolean = false, delayedTrigger: Boolean = false) {
         val currentTime = System.currentTimeMillis()
-        val todayStr = Util.todayDateString()
-
-        if (todayStr != mCurrentDate) {
-            if (!mImportHold) {
-                Database.getInstance(this).addEntry(mCurrentDate, mTodaysSteps)
-                flushSlots()
-            }
-
-            lastDbWriteTime = currentTime
-
-            val existingSteps = Database.getInstance(this).getSumSteps(todayStr, todayStr)
-            val isNewDay = existingSteps == 0
-
-            mTodaysSteps = existingSteps
-            mLastSteps = -1
-
-            if (todayStr > mCurrentDate) {
-                if (isNewDay) {
-                    goalReachedToday = false
-                    GoalNotificationWorker.resetEncouragingNotificationFlags()
-                } else {
-                    val target = AppPreferences.dailyGoalTarget
-                    goalReachedToday = target > 0 && mTodaysSteps >= target
-                }
-            } else {
-                val target = AppPreferences.dailyGoalTarget
-                goalReachedToday = target > 0 && mTodaysSteps >= target
-            }
-
-            mCurrentDate = todayStr
-            seedSlots()
-            AppPreferences.date = mCurrentDate
-            AppPreferences.steps = mTodaysSteps
-
-            recalcBaseTotal()
-            checkMilestones()
-            lastSharedPrefsWriteTime = currentTime.also { lastDbWriteTime = it }
-        }
+        rollOverDayIfNeeded(currentTime)
 
         if (currentTime - lastSharedPrefsWriteTime >= dataStoreWriteInterval && !manualStepCountChange) {
             AppPreferences.steps = mTodaysSteps
@@ -303,6 +267,45 @@ internal class MotionService : Service() {
         }
 
         sendUpdate()
+    }
+
+    private fun rollOverDayIfNeeded(currentTime: Long = System.currentTimeMillis()) {
+        val todayStr = Util.todayDateString()
+        if (todayStr == mCurrentDate) return
+
+        if (!mImportHold) {
+            Database.getInstance(this).addEntry(mCurrentDate, mTodaysSteps)
+            flushSlots()
+        }
+
+        lastDbWriteTime = currentTime
+
+        val existingSteps = Database.getInstance(this).getSumSteps(todayStr, todayStr)
+        val isNewDay = existingSteps == 0
+
+        mTodaysSteps = existingSteps
+
+        if (todayStr > mCurrentDate) {
+            if (isNewDay) {
+                goalReachedToday = false
+                GoalNotificationWorker.resetEncouragingNotificationFlags()
+            } else {
+                val target = AppPreferences.dailyGoalTarget
+                goalReachedToday = target > 0 && mTodaysSteps >= target
+            }
+        } else {
+            val target = AppPreferences.dailyGoalTarget
+            goalReachedToday = target > 0 && mTodaysSteps >= target
+        }
+
+        mCurrentDate = todayStr
+        seedSlots()
+        AppPreferences.date = mCurrentDate
+        AppPreferences.steps = mTodaysSteps
+
+        recalcBaseTotal()
+        checkMilestones()
+        lastSharedPrefsWriteTime = currentTime.also { lastDbWriteTime = it }
     }
 
     private fun updateAllWidgets() {
