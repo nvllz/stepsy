@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Device
@@ -25,6 +27,21 @@ internal data class HealthConnectStepWrite(
     val clientRecordId: String,
     val clientRecordVersion: Long,
     val manual: Boolean = false,
+    val logicalDate: String = "",
+)
+
+internal data class HealthConnectBatchWriteResult(
+    val writtenClientRecordIds: Set<String>,
+    val skippedClientRecordIds: Set<String>,
+) {
+    val recordsWritten: Int get() = writtenClientRecordIds.size
+    val recordsSkippedForOverlap: Int get() = skippedClientRecordIds.size
+    val handledClientRecordIds: Set<String> get() = writtenClientRecordIds + skippedClientRecordIds
+}
+
+internal data class HealthConnectStepRecordTimeBounds(
+    val earliestStart: Instant,
+    val latestEnd: Instant,
 )
 
 internal class HealthConnectManager(context: Context) : HealthConnectBackend {
@@ -49,6 +66,21 @@ internal class HealthConnectManager(context: Context) : HealthConnectBackend {
         val client = runCatching { clientOrNull() }.getOrNull() ?: return false
         return runCatching {
             WRITE_STEPS_PERMISSION in client.permissionController.getGrantedPermissions()
+        }.getOrDefault(false)
+    }
+
+    suspend fun canReadHealthDataHistory(): Boolean {
+        val client = runCatching { clientOrNull() }.getOrNull() ?: return false
+        return runCatching {
+            client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY) ==
+                HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+        }.getOrDefault(false)
+    }
+
+    suspend fun hasReadHealthDataHistoryPermission(): Boolean {
+        val client = runCatching { clientOrNull() }.getOrNull() ?: return false
+        return runCatching {
+            READ_HEALTH_DATA_HISTORY_PERMISSION in client.permissionController.getGrantedPermissions()
         }.getOrDefault(false)
     }
 
@@ -86,35 +118,51 @@ internal class HealthConnectManager(context: Context) : HealthConnectBackend {
     }
 
     /**
-     * Returns true when another app already has step records overlapping this interval.
-     * This prevents Stepsy from publishing the same hardware-counter steps that the phone's
-     * system/Pixel source has already written to Health Connect.
+     * Finds the extent of available historical step records without importing their individual
+     * counts. The actual history import always uses Health Connect aggregates.
+     *
+     * This scan is user-initiated and page-bounded; only the earliest/latest timestamps are kept
+     * in memory. Extended-history permission is required so an old record cannot be silently
+     * missed and then replaced with an incomplete historical import.
      */
-    suspend fun hasExternalStepRecords(start: Instant, end: Instant): Boolean {
-        require(end.isAfter(start)) { "Step interval must have a positive duration" }
+    suspend fun findStepRecordTimeBounds(beforeExclusive: Instant): HealthConnectStepRecordTimeBounds? {
         val client = clientOrNull() ?: throw IllegalStateException("Health Connect is unavailable")
         val permissions = client.permissionController.getGrantedPermissions()
         if (READ_STEPS_PERMISSION !in permissions) {
-            throw SecurityException("READ_STEPS permission is required to check for duplicate step records")
+            throw SecurityException("READ_STEPS permission has not been granted")
         }
+        if (READ_HEALTH_DATA_HISTORY_PERMISSION !in permissions) {
+            throw SecurityException("Allow Health Connect access to past data before syncing history")
+        }
+        if (!beforeExclusive.isAfter(Instant.EPOCH)) return null
 
+        var earliest: Instant? = null
+        var latest: Instant? = null
         var pageToken: String? = null
+        val seenPageTokens = mutableSetOf<String>()
         do {
             val response = client.readRecords(
                 ReadRecordsRequest(
                     recordType = StepsRecord::class,
-                    timeRangeFilter = TimeRangeFilter.between(start, end),
+                    timeRangeFilter = TimeRangeFilter.between(Instant.EPOCH, beforeExclusive),
                     pageSize = 1_000,
                     pageToken = pageToken,
                 ),
             )
-            if (response.records.any { it.metadata.dataOrigin.packageName != appContext.packageName }) {
-                return true
+            for (record in response.records) {
+                if (earliest == null || record.startTime.isBefore(earliest)) earliest = record.startTime
+                if (latest == null || record.endTime.isAfter(latest)) latest = record.endTime
             }
-            pageToken = response.pageToken
+            val nextToken = response.pageToken?.takeIf(String::isNotEmpty)
+            if (nextToken != null && !seenPageTokens.add(nextToken)) {
+                throw IllegalStateException("Health Connect repeated a history page token")
+            }
+            pageToken = nextToken
         } while (pageToken != null)
 
-        return false
+        val first = earliest ?: return null
+        val last = latest ?: return null
+        return HealthConnectStepRecordTimeBounds(first, last)
     }
 
     /**
@@ -186,16 +234,20 @@ internal class HealthConnectManager(context: Context) : HealthConnectBackend {
     }
 
     /**
-     * Uploads Stepsy-owned historical records in bounded batches. Stable client IDs make retries
-     * idempotent and a newer version updates the same record instead of creating a duplicate.
+     * Inserts every eligible Stepsy-originated record. No READ_STEPS permission or raw-record
+     * overlap query is needed for writing: another source's nearby/overlapping record must never
+     * suppress Stepsy's upload. Health Connect applies its own source aggregation and user-selected
+     * source priorities. Stable client IDs make retries idempotent.
      */
-    suspend fun writeStepsBatch(records: List<HealthConnectStepWrite>) {
-        if (records.isEmpty()) return
+    suspend fun writeStepsBatch(records: List<HealthConnectStepWrite>): HealthConnectBatchWriteResult {
+        if (records.isEmpty()) return HealthConnectBatchWriteResult(emptySet(), emptySet())
         val client = clientOrNull() ?: throw IllegalStateException("Health Connect is unavailable")
         if (WRITE_STEPS_PERMISSION !in client.permissionController.getGrantedPermissions()) {
             throw SecurityException("WRITE_STEPS permission has not been granted")
         }
+
         val zone = ZoneId.systemDefault()
+        val writtenIds = linkedSetOf<String>()
         for (batch in records.chunked(1_000)) {
             val healthRecords = batch.map { item ->
                 require(item.count > 0L) { "Step count must be positive" }
@@ -221,8 +273,11 @@ internal class HealthConnectManager(context: Context) : HealthConnectBackend {
                     },
                 )
             }
+            Log.i(TAG, "Inserting ${healthRecords.size} Stepsy step records into Health Connect")
             client.insertRecords(healthRecords)
+            writtenIds += batch.map { it.clientRecordId }
         }
+        return HealthConnectBatchWriteResult(writtenIds, emptySet())
     }
 
     /** Writes only Stepsy-originated steps. Callers must never pass a Health Connect aggregate here. */
@@ -265,9 +320,11 @@ internal class HealthConnectManager(context: Context) : HealthConnectBackend {
     }
 
     companion object {
+        private const val TAG = "StepsyHealthConnect"
         const val PROVIDER_PACKAGE = "com.google.android.apps.healthdata"
         val READ_STEPS_PERMISSION: String = HealthPermission.getReadPermission(StepsRecord::class)
         val WRITE_STEPS_PERMISSION: String = HealthPermission.getWritePermission(StepsRecord::class)
+        val READ_HEALTH_DATA_HISTORY_PERMISSION: String = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
 
         fun openHealthConnectSettings(context: Context) {
             val intent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)

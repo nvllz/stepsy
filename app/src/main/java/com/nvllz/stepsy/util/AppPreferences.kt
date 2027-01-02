@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.util.Calendar
 import com.nvllz.stepsy.BuildConfig
+import com.nvllz.stepsy.service.HealthConnectSyncMode
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -68,6 +69,8 @@ object AppPreferences {
         val ONBOARDING_COMPLETED                 = booleanPreferencesKey("onboarding_completed")
         val SETUP_CARD_DISMISSED                 = stringSetPreferencesKey("setup_card_dismissed")
         val HEALTH_CONNECT_ENABLED               = booleanPreferencesKey("health_connect_enabled")
+        val HEALTH_CONNECT_GLOBAL_SYNC_ENABLED   = booleanPreferencesKey("health_connect_global_sync_enabled")
+        val HEALTH_CONNECT_SYNC_MODE             = stringPreferencesKey("health_connect_sync_mode")
         val STEP_DATA_SOURCE                     = stringPreferencesKey("step_data_source")
         val HEALTH_CONNECT_WAS_CONNECTED         = booleanPreferencesKey("health_connect_was_connected")
         val HEALTH_CONNECT_STEPS                 = intPreferencesKey("health_connect_steps")
@@ -78,6 +81,9 @@ object AppPreferences {
         // Retained only as a legacy key; manual additions now follow WRITE_ENABLED.
         val HEALTH_CONNECT_MANUAL_SYNC_ENABLED   = booleanPreferencesKey("health_connect_manual_sync_enabled")
         val HEALTH_CONNECT_OLD_DATA_UPLOADED     = booleanPreferencesKey("health_connect_old_data_uploaded")
+        val HEALTH_CONNECT_HISTORY_SYNC_REQUESTED = booleanPreferencesKey("health_connect_history_sync_requested")
+        val HEALTH_CONNECT_HISTORY_SYNC_STATUS = stringPreferencesKey("health_connect_history_sync_status")
+        val HEALTH_CONNECT_HISTORY_SYNC_ERROR = stringPreferencesKey("health_connect_history_sync_error")
         val BUILT_IN_SENSOR_STEPS                = intPreferencesKey("built_in_sensor_steps")
         val BUILT_IN_SENSOR_DATE                 = stringPreferencesKey("built_in_sensor_date")
     }
@@ -89,8 +95,13 @@ object AppPreferences {
         "last_prompt_shown_ms", "hints_seen", "hints_disabled",
         "backup_location_uri", "backup_frequency", "backup_retention",
         "day_start_prev_hour", "day_start_switch_ms",
-        "health_connect_enabled", "step_data_source", "health_connect_was_connected",
-        "health_connect_steps", "health_connect_date", "health_connect_read_enabled", "health_connect_write_enabled", "health_connect_sync_interval_minutes", "health_connect_manual_sync_enabled", "health_connect_old_data_uploaded", "built_in_sensor_steps", "built_in_sensor_date",
+        "health_connect_enabled", "health_connect_global_sync_enabled", "health_connect_sync_mode",
+        "step_data_source", "health_connect_was_connected", "health_connect_steps", "health_connect_date",
+        "health_connect_read_enabled", "health_connect_write_enabled", "health_connect_sync_interval_minutes",
+        "health_connect_manual_sync_enabled", "health_connect_old_data_uploaded",
+        "health_connect_history_sync_requested", "health_connect_history_sync_status",
+        "health_connect_history_sync_error",
+        "built_in_sensor_steps", "built_in_sensor_date",
     )
 
     lateinit var dataStore: DataStore<Preferences>
@@ -140,26 +151,116 @@ object AppPreferences {
         get() = runBlocking { isPausedFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.IS_PAUSED] = value } }
 
-    fun healthConnectEnabledFlow(): Flow<Boolean> =
-        dataStore.data.map { it[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false }
+    /**
+     * New installations keep Health Connect fully opt-in. Existing installations retain the
+     * prior explicit read/write opt-in so rebasing does not unexpectedly disable their setup.
+     */
+    fun healthConnectEnabledFlow(): Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[PreferenceKeys.HEALTH_CONNECT_GLOBAL_SYNC_ENABLED] ?: run {
+            val legacyRead = prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED]
+                ?: ((prefs[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false) &&
+                    StepDataSource.fromKey(prefs[PreferenceKeys.STEP_DATA_SOURCE]) == StepDataSource.HEALTH_CONNECT)
+            val legacyWrite = prefs[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] ?: false
+            legacyRead || legacyWrite
+        }
+    }
 
     var healthConnectEnabled: Boolean
         get() = runBlocking { healthConnectEnabledFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_ENABLED] = value } }
+        set(value) = runBlocking {
+            dataStore.edit {
+                it[PreferenceKeys.HEALTH_CONNECT_GLOBAL_SYNC_ENABLED] = value
+                it[PreferenceKeys.HEALTH_CONNECT_ENABLED] = value
+            }
+        }
+
+    internal fun healthConnectSyncModeFlow(): Flow<HealthConnectSyncMode> = dataStore.data.map { prefs ->
+        prefs[PreferenceKeys.HEALTH_CONNECT_SYNC_MODE]?.let(HealthConnectSyncMode::fromKey) ?: run {
+            val legacyRead = prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED]
+                ?: ((prefs[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false) &&
+                    StepDataSource.fromKey(prefs[PreferenceKeys.STEP_DATA_SOURCE]) == StepDataSource.HEALTH_CONNECT)
+            val legacyWrite = prefs[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] ?: false
+            when {
+                legacyRead && legacyWrite -> HealthConnectSyncMode.READ_AND_WRITE
+                legacyRead -> HealthConnectSyncMode.READ_ONLY
+                legacyWrite -> HealthConnectSyncMode.WRITE_ONLY
+                else -> HealthConnectSyncMode.READ_AND_WRITE
+            }
+        }
+    }
+
+    internal var healthConnectSyncMode: HealthConnectSyncMode
+        get() = runBlocking { healthConnectSyncModeFlow().first() }
+        set(value) = runBlocking {
+            dataStore.edit { prefs ->
+                prefs[PreferenceKeys.HEALTH_CONNECT_SYNC_MODE] = value.key
+                // Keep the former preferences coherent for older app code during this transition.
+                prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED] = value.readsAggregates
+                prefs[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] = value.writesSteps
+            }
+        }
 
     fun healthConnectReadEnabledFlow(): Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED]
-            ?: ((prefs[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false) &&
-                StepDataSource.fromKey(prefs[PreferenceKeys.STEP_DATA_SOURCE]) == StepDataSource.HEALTH_CONNECT)
+        val enabled = prefs[PreferenceKeys.HEALTH_CONNECT_GLOBAL_SYNC_ENABLED] ?: run {
+            val legacyRead = prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED]
+                ?: ((prefs[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false) &&
+                    StepDataSource.fromKey(prefs[PreferenceKeys.STEP_DATA_SOURCE]) == StepDataSource.HEALTH_CONNECT)
+            legacyRead || (prefs[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] ?: false)
+        }
+        val mode = prefs[PreferenceKeys.HEALTH_CONNECT_SYNC_MODE]?.let(HealthConnectSyncMode::fromKey) ?: run {
+            val read = prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED]
+                ?: ((prefs[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false) &&
+                    StepDataSource.fromKey(prefs[PreferenceKeys.STEP_DATA_SOURCE]) == StepDataSource.HEALTH_CONNECT)
+            val write = prefs[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] ?: false
+            when { read && write -> HealthConnectSyncMode.READ_AND_WRITE; read -> HealthConnectSyncMode.READ_ONLY; write -> HealthConnectSyncMode.WRITE_ONLY; else -> HealthConnectSyncMode.READ_AND_WRITE }
+        }
+        enabled && mode.readsAggregates
     }
+
     var healthConnectReadEnabled: Boolean
         get() = runBlocking { healthConnectReadEnabledFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED] = value } }
+        set(value) = runBlocking {
+            dataStore.edit { prefs ->
+                val currentWrite = prefs[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] ?: false
+                val mode = when { value && currentWrite -> HealthConnectSyncMode.READ_AND_WRITE; value -> HealthConnectSyncMode.READ_ONLY; currentWrite -> HealthConnectSyncMode.WRITE_ONLY; else -> HealthConnectSyncMode.READ_AND_WRITE }
+                prefs[PreferenceKeys.HEALTH_CONNECT_SYNC_MODE] = mode.key
+                prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED] = value
+                prefs[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] = currentWrite
+                prefs[PreferenceKeys.HEALTH_CONNECT_GLOBAL_SYNC_ENABLED] = value || currentWrite
+            }
+        }
 
-    fun healthConnectWriteEnabledFlow(): Flow<Boolean> = dataStore.data.map { it[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] ?: false }
+    fun healthConnectWriteEnabledFlow(): Flow<Boolean> = dataStore.data.map { prefs ->
+        val enabled = prefs[PreferenceKeys.HEALTH_CONNECT_GLOBAL_SYNC_ENABLED] ?: run {
+            val legacyRead = prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED]
+                ?: ((prefs[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false) &&
+                    StepDataSource.fromKey(prefs[PreferenceKeys.STEP_DATA_SOURCE]) == StepDataSource.HEALTH_CONNECT)
+            legacyRead || (prefs[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] ?: false)
+        }
+        val mode = prefs[PreferenceKeys.HEALTH_CONNECT_SYNC_MODE]?.let(HealthConnectSyncMode::fromKey) ?: run {
+            val read = prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED]
+                ?: ((prefs[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false) &&
+                    StepDataSource.fromKey(prefs[PreferenceKeys.STEP_DATA_SOURCE]) == StepDataSource.HEALTH_CONNECT)
+            val write = prefs[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] ?: false
+            when { read && write -> HealthConnectSyncMode.READ_AND_WRITE; read -> HealthConnectSyncMode.READ_ONLY; write -> HealthConnectSyncMode.WRITE_ONLY; else -> HealthConnectSyncMode.READ_AND_WRITE }
+        }
+        enabled && mode.writesSteps
+    }
+
     var healthConnectWriteEnabled: Boolean
         get() = runBlocking { healthConnectWriteEnabledFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] = value } }
+        set(value) = runBlocking {
+            dataStore.edit { prefs ->
+                val currentRead = prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED]
+                    ?: ((prefs[PreferenceKeys.HEALTH_CONNECT_ENABLED] ?: false) &&
+                        StepDataSource.fromKey(prefs[PreferenceKeys.STEP_DATA_SOURCE]) == StepDataSource.HEALTH_CONNECT)
+                val mode = when { currentRead && value -> HealthConnectSyncMode.READ_AND_WRITE; currentRead -> HealthConnectSyncMode.READ_ONLY; value -> HealthConnectSyncMode.WRITE_ONLY; else -> HealthConnectSyncMode.READ_AND_WRITE }
+                prefs[PreferenceKeys.HEALTH_CONNECT_SYNC_MODE] = mode.key
+                prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED] = currentRead
+                prefs[PreferenceKeys.HEALTH_CONNECT_WRITE_ENABLED] = value
+                prefs[PreferenceKeys.HEALTH_CONNECT_GLOBAL_SYNC_ENABLED] = currentRead || value
+            }
+        }
 
     fun healthConnectSyncIntervalMinutesFlow(): Flow<Int> = dataStore.data.map {
         (it[PreferenceKeys.HEALTH_CONNECT_SYNC_INTERVAL_MINUTES] ?: DEFAULT_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES)
@@ -182,6 +283,33 @@ object AppPreferences {
     var healthConnectOldDataUploaded: Boolean
         get() = runBlocking { healthConnectOldDataUploadedFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_OLD_DATA_UPLOADED] = value } }
+
+    fun healthConnectHistorySyncRequestedFlow(): Flow<Boolean> = dataStore.data.map {
+        it[PreferenceKeys.HEALTH_CONNECT_HISTORY_SYNC_REQUESTED] ?: false
+    }
+    var healthConnectHistorySyncRequested: Boolean
+        get() = runBlocking { healthConnectHistorySyncRequestedFlow().first() }
+        set(value) = runBlocking {
+            dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_HISTORY_SYNC_REQUESTED] = value }
+        }
+
+    fun healthConnectHistorySyncStatusFlow(): Flow<String> = dataStore.data.map {
+        it[PreferenceKeys.HEALTH_CONNECT_HISTORY_SYNC_STATUS] ?: "idle"
+    }
+    var healthConnectHistorySyncStatus: String
+        get() = runBlocking { healthConnectHistorySyncStatusFlow().first() }
+        set(value) = runBlocking {
+            dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_HISTORY_SYNC_STATUS] = value }
+        }
+
+    fun healthConnectHistorySyncErrorFlow(): Flow<String> = dataStore.data.map {
+        it[PreferenceKeys.HEALTH_CONNECT_HISTORY_SYNC_ERROR] ?: ""
+    }
+    var healthConnectHistorySyncError: String
+        get() = runBlocking { healthConnectHistorySyncErrorFlow().first() }
+        set(value) = runBlocking {
+            dataStore.edit { it[PreferenceKeys.HEALTH_CONNECT_HISTORY_SYNC_ERROR] = value.take(6_000) }
+        }
 
     // HEALTH_CONNECT_MANUAL_SYNC_ENABLED is retained as a legacy key for existing installs.
     // Manual additions now always follow HEALTH_CONNECT_WRITE_ENABLED.

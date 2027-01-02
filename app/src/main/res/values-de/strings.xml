@@ -157,6 +157,7 @@
     <string name="settings">Einstellungen</string>
     <string name="header_personal_data">Persönliche Daten</string>
     <string name="header_general">Allgemein</string>
+
     <string name="header_appearance">Darstellung</string>
     <string name="header_data">App-Daten</string>
     <string name="header_data_backup">Backup</string>

@@ -157,15 +157,42 @@ fun saveFilterVisibility(ctx: Context, v: FilterVisibility) {
     }
 }
 
-fun firstEntryDate(ctx: Context): LocalDate =
-    Database.getInstance(ctx).firstEntry?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: Util.logicalToday()
+private fun historyDateBounds(db: Database): Pair<String, String>? {
+    val dates = mutableListOf<String>()
+    db.firstEntry?.let(dates::add)
+    db.lastEntry?.let(dates::add)
+    if (AppPreferences.healthConnectReadEnabled) {
+        db.firstHealthConnectEntry?.let(dates::add)
+        db.lastHealthConnectEntry?.let(dates::add)
+    }
+    if (dates.isEmpty()) return null
+    return dates.minOrNull()!! to dates.maxOrNull()!!
+}
+
+/**
+ * UI history follows the selected read mode: cached Health Connect aggregates replace the
+ * displayed total for dates they cover, while local Stepsy rows remain untouched and are used
+ * for dates without an imported aggregate. This is a view merge, not a database overwrite.
+ */
+private fun effectiveEntries(db: Database, minDate: String, maxDate: String): List<Database.Entry> {
+    val byDate = db.getEntries(minDate, maxDate).associateBy { it.date }.toMutableMap()
+    if (AppPreferences.healthConnectReadEnabled) {
+        db.getHealthConnectEntries(minDate, maxDate).forEach { byDate[it.date] = it }
+    }
+    return byDate.values.sortedBy { it.date }
+}
+
+fun firstEntryDate(ctx: Context): LocalDate {
+    val db = Database.getInstance(ctx)
+    return historyDateBounds(db)?.first?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        ?: Util.logicalToday()
+}
 
 fun stepsByDay(ctx: Context): Map<LocalDate, Int> {
     val db = Database.getInstance(ctx)
-    val first = db.firstEntry ?: return emptyMap()
-    val last = db.lastEntry ?: return emptyMap()
-    return db.getEntries(first, last).mapNotNull { e ->
-        runCatching { LocalDate.parse(e.date) }.getOrNull()?.let { it to e.steps }
+    val bounds = historyDateBounds(db) ?: return emptyMap()
+    return effectiveEntries(db, bounds.first, bounds.second).mapNotNull { entry ->
+        runCatching { LocalDate.parse(entry.date) }.getOrNull()?.let { it to entry.steps }
     }.toMap()
 }
 
@@ -188,7 +215,10 @@ private fun rangeDates(range: StepRange, db: Database): Pair<String, String> {
         }
         StepRange.SEVEN -> back(6)
         StepRange.THIRTY -> back(29)
-        else -> { val t = Util.todayDateString(); (db.firstEntry ?: t) to (db.lastEntry ?: t) }
+        else -> {
+            val t = Util.todayDateString()
+            historyDateBounds(db) ?: (t to t)
+        }
     }
 }
 
@@ -205,7 +235,8 @@ fun loadSummary(ctx: Context, sel: Selection, picked: LocalDate?, live: Int): Su
     val db = Database.getInstance(ctx)
     val df = dateFormat()
     if (picked != null) {
-        val s = db.getSumSteps(picked.toString(), picked.toString())
+        val s = effectiveEntries(db, picked.toString(), picked.toString()).firstOrNull()?.steps
+            ?: db.getSumSteps(picked.toString(), picked.toString())
         return Summary(df.format(Date(Util.dateStringToCalendarMillis(picked.toString()))), s, null, dist(ctx, s), kcal(ctx, s))
     }
     if (sel == Selection.Range(StepRange.TODAY))
@@ -219,12 +250,15 @@ fun loadSummary(ctx: Context, sel: Selection, picked: LocalDate?, live: Int): Su
             ctx.getString(R.string.since_date, df.format(Date(Util.dateStringToCalendarMillis(dates.first))))
         else ctx.getString(sel.range.header)
     }
-    val total = db.getSumSteps(dates.first, dates.second)
+    val entries = effectiveEntries(db, dates.first, dates.second)
+    val total = entries.sumOf { it.steps.coerceAtLeast(0).toLong() }
+        .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     val gt = AppPreferences.dailyGoalTarget
     val todayStr = Util.todayDateString()
-    val goalDays = if (gt > 0) db.getEntries(dates.first, dates.second)
-        .count { (if (it.date == todayStr) live else it.steps) >= gt } else 0
-    return Summary(header, total, db.avgSteps(dates.first, dates.second), dist(ctx, total), kcal(ctx, total), goalDays)
+    val goalDays = if (gt > 0) entries.count { (if (it.date == todayStr) live else it.steps) >= gt } else 0
+    val average = if (entries.isEmpty()) 0 else
+        (total.toLong() / entries.size).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+    return Summary(header, total, average, dist(ctx, total), kcal(ctx, total), goalDays)
 }
 
 fun loadChart(ctx: Context, past7: Boolean, selected: LocalDate, live: Int): ChartData {
@@ -237,7 +271,8 @@ fun loadChart(ctx: Context, past7: Boolean, selected: LocalDate, live: Int): Cha
     }
     val days = (0 until 7).map { (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, it) } }
     val dates = days.map(Util::calendarToDateString)
-    val byDate = Database.getInstance(ctx).getEntries(dates.first(), dates.last()).associate { it.date to it.steps }
+    val db = Database.getInstance(ctx)
+    val byDate = effectiveEntries(db, dates.first(), dates.last()).associate { it.date to it.steps }
     val today = Util.todayDateString()
     val df = dateFormat()
     return ChartData(
@@ -266,7 +301,7 @@ fun loadWeekdayAverages(ctx: Context, sel: Selection): ChartData {
     val sums = LongArray(7)
     val counts = IntArray(7)
     var dayCount = 0
-    db.getEntries(dates.first, dates.second).forEach { entry ->
+    effectiveEntries(db, dates.first, dates.second).forEach { entry ->
         val date = LocalDate.parse(entry.date)
         val dowIso = date.dayOfWeek.value
         val offset = (dowIso - (firstDow - 1) + 7) % 7
@@ -370,16 +405,22 @@ fun loadHourlyDay(ctx: Context, date: LocalDate, liveSteps: Int): HourlyDay {
     val isToday = dateStr == Util.todayDateString()
     val useHealthConnect = AppPreferences.healthConnectReadEnabled
     val healthConnectDay = if (useHealthConnect) db.loadHealthConnectDay(dateStr) else null
-    val slots = when {
-        !useHealthConnect -> db.loadSlots(dateStr)
-        healthConnectDay != null -> healthConnectDay.hourlySteps.copyOf()
-        else -> IntArray(Database.SLOT_COUNT)
+    // Replace the displayed day with the Health Connect aggregate only when that exact date
+    // was imported/cached. Dates outside the imported Health Connect coverage keep their local
+    // Stepsy history; the two data stores are never merged by addition.
+    val hasHealthConnectDay = useHealthConnect && healthConnectDay != null
+    val slots = if (hasHealthConnectDay) {
+        healthConnectDay!!.hourlySteps.copyOf()
+    } else {
+        db.loadSlots(dateStr)
     }
-    val adjustments = if (useHealthConnect) emptyList() else
+    val adjustments = if (hasHealthConnectDay) emptyList() else
         db.loadAdjust(dateStr).map { HourlyAdjustment(it.minute, it.delta) }
-    val dbTotal = if (useHealthConnect) {
-        healthConnectDay?.totalSteps ?: if (isToday && AppPreferences.healthConnectDate == dateStr) AppPreferences.healthConnectSteps else 0
-    } else db.getSumSteps(dateStr, dateStr)
+    val dbTotal = when {
+        hasHealthConnectDay -> healthConnectDay!!.totalSteps
+        useHealthConnect && isToday && AppPreferences.healthConnectDate == dateStr -> AppPreferences.healthConnectSteps
+        else -> db.getSumSteps(dateStr, dateStr)
+    }
     val nowMinute = Util.dateAndMinuteFor(System.currentTimeMillis()).second
     var total = dbTotal
     if (isToday && liveSteps > dbTotal) {
@@ -478,7 +519,7 @@ fun loadHourlyAverageFromHealthConnect(
 ): HourlyAverage {
     val db = Database.getInstance(ctx)
     val dates = selectionDateRange(sel, db)
-    val localDates = db.getEntries(dates.first, dates.second).map { it.date }.toSet()
+    val localDates = effectiveEntries(db, dates.first, dates.second).map { it.date }.toSet()
     val availableDates = hourlyByDate.keys.filter { it >= dates.first && it <= dates.second }.toSet()
     val allDates = (localDates + availableDates).toList().sorted()
     val shiftMinutes = AppPreferences.dayStartHour * Database.SLOT_MINUTES

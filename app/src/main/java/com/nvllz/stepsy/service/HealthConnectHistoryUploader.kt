@@ -14,14 +14,16 @@ internal data class HealthConnectHistoryUploadResult(
     val daysUploaded: Int,
     val recordsUploaded: Int,
     val stepsUploaded: Long,
+    val recordsSkippedForOverlap: Int,
 )
 
 /**
- * One-time backfill from Stepsy's local History database into Health Connect.
+ * One-time backfill from Stepsy's local sensor/manual history into Health Connect.
  *
- * This class deliberately does not call any Health Connect read API. Data is taken exclusively
- * from Stepsy's own database. Dates already known to contain imported Health Connect totals or
- * live records already written by Stepsy are excluded by Database.
+ * This class deliberately does not call any Health Connect read API or compare external records.
+ * Every eligible Stepsy-originated local day is uploaded as stored; imported-only Health Connect
+ * aggregates are excluded by provenance so they can never be written back as Stepsy data.
+ * Stable client IDs make retries idempotent and let Health Connect handle source aggregation.
  */
 internal class HealthConnectHistoryUploader(
     context: Context,
@@ -36,20 +38,51 @@ internal class HealthConnectHistoryUploader(
         if (!manager.hasWriteStepsPermission()) {
             throw SecurityException("WRITE_STEPS permission has not been granted")
         }
+        if (!manager.hasReadHealthDataHistoryPermission()) {
+            throw SecurityException("READ_HEALTH_DATA_HISTORY permission has not been granted")
+        }
 
         val today = Util.todayDateString()
         val history = Database.getInstance(appContext).loadHealthConnectHistoryForUpload(today)
-        if (history.isEmpty()) return HealthConnectHistoryUploadResult(0, 0, 0L)
+        if (history.isEmpty()) return HealthConnectHistoryUploadResult(0, 0, 0L, 0)
 
-        // A fresh, higher version updates a previous attempt with the same stable IDs.
+        // Stable IDs make a retry an upsert; the higher version never creates another client record.
         val version = System.currentTimeMillis().coerceAtLeast(1L)
         val writes = history.flatMap { day -> buildDayRecords(day, version) }
-        if (writes.isNotEmpty()) manager.writeStepsBatch(writes)
+        val result = if (writes.isNotEmpty()) manager.writeStepsBatch(writes)
+            else HealthConnectBatchWriteResult(emptySet(), emptySet())
+
+        val db = Database.getInstance(appContext)
+        // Validate every acknowledgement before changing local sync state. If any record is not
+        // confirmed, leave the date eligible for retry; existing client IDs make retrying the
+        // already-inserted subset an idempotent upsert.
+        val unacknowledged = writes.filterNot { it.clientRecordId in result.handledClientRecordIds }
+        if (unacknowledged.isNotEmpty()) {
+            throw IllegalStateException(
+                "Health Connect did not acknowledge historical record ${unacknowledged.first().clientRecordId}",
+            )
+        }
+        for (write in writes) {
+            db.recordHealthConnectWriteHandled(
+                clientRecordId = write.clientRecordId,
+                date = write.logicalDate,
+                steps = write.count,
+                start = write.start,
+                end = write.end,
+                skippedForOverlap = write.clientRecordId in result.skippedClientRecordIds,
+                markDateHandled = false,
+            )
+        }
+        // Mark a day complete only after every record belonging to it has been acknowledged.
+        // A crash/DB failure mid-loop therefore retries the whole day instead of silently
+        // excluding the unprocessed remainder. Repeated upserts use the same stable IDs.
+        writes.map { it.logicalDate }.distinct().forEach(db::markHealthConnectWriteDate)
 
         return HealthConnectHistoryUploadResult(
             daysUploaded = history.count { it.totalSteps > 0 },
-            recordsUploaded = writes.size,
+            recordsUploaded = result.recordsWritten,
             stepsUploaded = history.sumOf { it.totalSteps.coerceAtLeast(0).toLong() },
+            recordsSkippedForOverlap = result.recordsSkippedForOverlap,
         )
     }
 
@@ -66,9 +99,10 @@ internal class HealthConnectHistoryUploader(
 
         val hasNegativeAdjustment = day.adjustments.any { it.second < 0 }
         val manualSteps = day.adjustments.sumOf { it.second.coerceAtLeast(0).toLong() }
-        // Negative adjustments cannot be represented by a Health Connect StepsRecord. In that
-        // uncommon case, upload the recorded net daily total as one record instead.
-        if (hasNegativeAdjustment || manualSteps > total.toLong()) {
+        val sensorTotal = total.toLong() - manualSteps
+        // A daily fallback must be one record. Writing a day-wide sensor record plus separate
+        // manual records would create overlapping records from Stepsy itself.
+        if (hasNegativeAdjustment || sensorTotal < 0L) {
             return listOf(
                 HealthConnectStepWrite(
                     start = range.start,
@@ -76,11 +110,11 @@ internal class HealthConnectHistoryUploader(
                     count = total.toLong(),
                     clientRecordId = "stepsy-history-${day.date}-day",
                     clientRecordVersion = version,
+                    logicalDate = day.date,
                 ),
             )
         }
 
-        val sensorTotal = total.toLong() - manualSteps
         val isFullTwentyFourHourDay = Duration.between(range.start, range.end).seconds == 24L * 60L * 60L
         val hourlyIsComplete = isFullTwentyFourHourDay &&
             day.hourlySteps.all { it >= 0 } &&
@@ -89,10 +123,23 @@ internal class HealthConnectHistoryUploader(
 
         val records = mutableListOf<HealthConnectStepWrite>()
         if (hourlyIsComplete) {
-            day.hourlySteps.forEachIndexed { hour, count ->
-                if (count <= 0) return@forEachIndexed
-                // Stepsy's hourly slots use local wall-clock hour indices. Hours before the
-                // configured logical-day start belong to the following calendar date.
+            // Minute-resolution manual adjustments are folded into their containing hourly
+            // record. This preserves the day total without producing an overlapping 1-second
+            // manual record inside the same hourly sensor interval.
+            val manualByHour = LongArray(24)
+            day.adjustments.forEach { (minute, delta) ->
+                if (delta <= 0) return@forEach
+                val minuteOfDay = minute.coerceIn(0, 24 * 60 - 1)
+                manualByHour[minuteOfDay / 60] += delta.toLong()
+            }
+            day.hourlySteps.forEachIndexed { hour, sensorCount ->
+                val manualCount = manualByHour[hour]
+                val combinedCount = sensorCount.toLong() + manualCount
+                if (combinedCount <= 0L) return@forEachIndexed
+                // A record containing only manual steps remains marked as manual. Mixed hourly
+                // totals are marked automatic because the record also contains sensor data.
+                val manualOnly = sensorCount == 0 && manualCount > 0L
+                // Hours before the configured logical-day start belong to the following date.
                 val recordDate = if (hour * 60 < dayStartMinute) date.plusDays(1) else date
                 val localStart = LocalDateTime.of(recordDate, LocalTime.of(hour, 0))
                 val start = localStart.atZone(zone).toInstant()
@@ -101,39 +148,25 @@ internal class HealthConnectHistoryUploader(
                     records += HealthConnectStepWrite(
                         start = start,
                         end = end,
-                        count = count.toLong(),
+                        count = combinedCount,
                         clientRecordId = "stepsy-history-${day.date}-hour-$hour",
                         clientRecordVersion = version,
+                        manual = manualOnly,
+                        logicalDate = day.date,
                     )
                 }
             }
-        } else if (sensorTotal > 0L) {
-            // Old days without complete hourly slots retain their exact local daily count.
+        } else if (total > 0) {
+            // Older/incomplete days cannot be split reliably. Publish the exact local net total
+            // as one non-overlapping logical-day record.
             records += HealthConnectStepWrite(
                 start = range.start,
                 end = range.end,
-                count = sensorTotal,
+                count = total.toLong(),
                 clientRecordId = "stepsy-history-${day.date}-day",
                 clientRecordVersion = version,
-            )
-        }
-
-        // Manual additions are uploaded as manual records, separately from sensor-originated
-        // steps, whenever their timestamps are available in Stepsy's adjustment history.
-        day.adjustments.forEachIndexed { index, (minute, delta) ->
-            if (delta <= 0) return@forEachIndexed
-            val minuteOfDay = minute.coerceIn(0, 24 * 60 - 1)
-            val recordDate = if (minuteOfDay < dayStartMinute) date.plusDays(1) else date
-            val localStart = LocalDateTime.of(recordDate, LocalTime.MIDNIGHT)
-                .plusMinutes(minuteOfDay.toLong())
-            val start = localStart.atZone(zone).toInstant()
-            records += HealthConnectStepWrite(
-                start = start,
-                end = start.plusSeconds(1),
-                count = delta.toLong(),
-                clientRecordId = "stepsy-history-${day.date}-manual-$index-$minuteOfDay",
-                clientRecordVersion = version,
-                manual = true,
+                manual = sensorTotal == 0L && manualSteps > 0L,
+                logicalDate = day.date,
             )
         }
         return records

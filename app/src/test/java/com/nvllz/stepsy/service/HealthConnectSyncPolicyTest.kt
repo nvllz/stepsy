@@ -18,13 +18,14 @@ class HealthConnectSyncPolicyTest {
     }
 
     @Test
-    fun automaticSyncUsesOnlyAppOpenIntervalIdleAndStepThresholdTriggers() {
+    fun automaticSyncSupportsAppOpenIntervalIdleThresholdAndManualTriggers() {
         assertEquals(
             setOf(
                 HealthConnectSyncTrigger.APP_OPEN,
                 HealthConnectSyncTrigger.INTERVAL,
                 HealthConnectSyncTrigger.ACTIVITY_IDLE,
                 HealthConnectSyncTrigger.STEP_THRESHOLD,
+                HealthConnectSyncTrigger.MANUAL_ADDITION,
             ),
             HealthConnectSyncTrigger.values().toSet(),
         )
@@ -57,6 +58,7 @@ class HealthConnectSyncPolicyTest {
         assertFalse(HealthConnectSyncPolicy.shouldDeferWhenCheckpointBusy(HealthConnectSyncTrigger.INTERVAL))
         assertTrue(HealthConnectSyncPolicy.shouldDeferWhenCheckpointBusy(HealthConnectSyncTrigger.ACTIVITY_IDLE))
         assertTrue(HealthConnectSyncPolicy.shouldDeferWhenCheckpointBusy(HealthConnectSyncTrigger.STEP_THRESHOLD))
+        assertTrue(HealthConnectSyncPolicy.shouldDeferWhenCheckpointBusy(HealthConnectSyncTrigger.MANUAL_ADDITION))
     }
 
     @Test
@@ -155,6 +157,61 @@ class HealthConnectSyncPolicyTest {
         )
     }
 
+
+    @Test
+    fun manualAdditionTriggersAnImmediateWriteCheckpoint() {
+        assertTrue(
+            HealthConnectSyncPolicy.shouldSync(
+                HealthConnectSyncTrigger.MANUAL_ADDITION,
+                readEnabled = false,
+                writeEnabled = true,
+            ),
+        )
+        assertFalse(
+            HealthConnectSyncPolicy.shouldSync(
+                HealthConnectSyncTrigger.MANUAL_ADDITION,
+                readEnabled = true,
+                writeEnabled = false,
+            ),
+        )
+    }
+
+    @Test
+    fun newLocalStepsAfterPreviouslyHandledIntervalsCanBeUploadedAsRemainder() {
+        val dayStart = Instant.parse("2026-12-31T00:00:00Z")
+        val lastHandledEnd = Instant.parse("2026-12-31T11:00:00Z")
+        val now = Instant.parse("2026-12-31T12:15:00Z")
+        val interval = HealthConnectSyncPolicy.baselineInterval(dayStart, lastHandledEnd, null, now)
+
+        assertNotNull(interval)
+        assertEquals(lastHandledEnd, interval!!.first)
+        assertEquals(now, interval.second)
+    }
+
+    @Test
+    fun currentDayLocalStepsRemainEligibleAfterExistingWritesAndPendingBatches() {
+        assertEquals(500L, HealthConnectSyncPolicy.remainingLocalSteps(1_000, 300L, 200L))
+        assertEquals(100L, HealthConnectSyncPolicy.remainingLocalSteps(1_600, 1_500L, 0L))
+        assertEquals(0L, HealthConnectSyncPolicy.remainingLocalSteps(1_000, 1_000L, 20L))
+        assertEquals(0L, HealthConnectSyncPolicy.remainingLocalSteps(0, 0L, 0L))
+    }
+
+    @Test
+    fun importedHealthConnectCheckpointIsNeverUsedAsLocalSensorFallback() {
+        assertFalse(HealthConnectSyncPolicy.mayUseDisplayedTotalAsLocalFallback(true, true, true))
+        assertTrue(HealthConnectSyncPolicy.mayUseDisplayedTotalAsLocalFallback(true, true, false))
+        assertTrue(HealthConnectSyncPolicy.mayUseDisplayedTotalAsLocalFallback(true, false, true))
+        assertFalse(HealthConnectSyncPolicy.mayUseDisplayedTotalAsLocalFallback(false, false, false))
+    }
+
+    @Test
+    fun pendingHistorySyncResumesOnlyAfterARequestedPermissionReturn() {
+        assertTrue(HealthConnectSyncPolicy.shouldResumeHistoryAfterPermissionReturn(true, "permission_required"))
+        assertFalse(HealthConnectSyncPolicy.shouldResumeHistoryAfterPermissionReturn(false, "permission_required"))
+        assertFalse(HealthConnectSyncPolicy.shouldResumeHistoryAfterPermissionReturn(true, "running"))
+        assertFalse(HealthConnectSyncPolicy.shouldResumeHistoryAfterPermissionReturn(true, "failed"))
+    }
+
     @Test
     fun batchesMergeSensorEventsAndPreserveTheFirstAndLastTimestamps() {
         val firstTime = Instant.parse("2026-12-31T12:01:00Z")
@@ -180,7 +237,7 @@ class HealthConnectSyncPolicyTest {
 
         assertNull(second.sealed)
         assertEquals(firstTime, second.active.start)
-        assertEquals(lastTime, second.active.end)
+        assertEquals(lastTime.plusMillis(1), second.active.end)
         assertEquals(500L, second.active.count)
         assertEquals("batch-1", second.active.clientRecordId)
     }
@@ -218,8 +275,87 @@ class HealthConnectSyncPolicyTest {
         assertEquals(13, next.active.hour)
     }
 
+
     @Test
-    fun stepsArrivingAfterSnapshotStayInANewBatchAndAreAddedToTheLiveCheckpoint() {
+    fun dateBoundarySealsThePreviousLogicalDayAndStartsANewBatch() {
+        val beforeMidnight = Instant.parse("2026-12-31T23:59:50Z")
+        val afterMidnight = Instant.parse("2027-01-01T00:00:10Z")
+        val first = HealthConnectSyncPolicy.append(
+            current = null,
+            date = "2026-12-31",
+            hour = 23,
+            eventTime = beforeMidnight,
+            delta = 12,
+            clientRecordId = "before-midnight",
+            clientRecordVersion = 1L,
+        )
+        val next = HealthConnectSyncPolicy.append(
+            current = first.active,
+            date = "2027-01-01",
+            hour = 0,
+            eventTime = afterMidnight,
+            delta = 7,
+            clientRecordId = "after-midnight",
+            clientRecordVersion = 1L,
+        )
+
+        assertEquals(12L, next.sealed?.count)
+        assertEquals("2026-12-31", next.sealed?.date)
+        assertEquals("2027-01-01", next.active.date)
+        assertEquals(afterMidnight, next.active.start)
+        assertEquals(7L, next.active.count)
+    }
+
+    @Test
+    fun onlyPositiveManualAdjustmentsAreWritable() {
+        assertTrue(HealthConnectSyncPolicy.isWritableManualAdjustment(1))
+        assertTrue(HealthConnectSyncPolicy.isWritableManualAdjustment(100))
+        assertFalse(HealthConnectSyncPolicy.isWritableManualAdjustment(0))
+        assertFalse(HealthConnectSyncPolicy.isWritableManualAdjustment(-20))
+    }
+
+
+    @Test
+    fun adjacentHalfOpenIntervalsDoNotOverlapButIntersectingIntervalsDo() {
+        val firstStart = Instant.parse("2026-12-31T12:00:00Z")
+        val firstEnd = Instant.parse("2026-12-31T13:00:00Z")
+        val adjacentStart = firstEnd
+        val adjacentEnd = Instant.parse("2026-12-31T14:00:00Z")
+        val overlappingStart = Instant.parse("2026-12-31T12:59:59Z")
+
+        assertFalse(HealthConnectSyncPolicy.intervalsOverlap(firstStart, firstEnd, adjacentStart, adjacentEnd))
+        assertTrue(HealthConnectSyncPolicy.intervalsOverlap(firstStart, firstEnd, overlappingStart, adjacentEnd))
+    }
+
+    @Test
+    fun restartBaselineStartsAfterLastHandledAndPendingIntervals() {
+        val dayStart = Instant.parse("2026-12-31T00:00:00Z")
+        val lastHandledEnd = Instant.parse("2026-12-31T12:00:00Z")
+        val lastPendingEnd = Instant.parse("2026-12-31T12:08:00Z")
+        val now = Instant.parse("2026-12-31T12:10:00Z")
+        val interval = HealthConnectSyncPolicy.baselineInterval(dayStart, lastHandledEnd, lastPendingEnd, now)
+
+        assertNotNull(interval)
+        assertEquals(lastPendingEnd, interval!!.first)
+        assertEquals(now, interval.second)
+        assertNull(HealthConnectSyncPolicy.baselineInterval(dayStart, now, null, now))
+    }
+
+    @Test
+    fun manualRecordStartsAfterPreviousPendingSensorInterval() {
+        val previousEnd = Instant.parse("2026-12-31T12:09:00.001Z")
+        val manualTime = Instant.parse("2026-12-31T12:09:00.500Z")
+        val (start, end) = HealthConnectSyncPolicy.manualInterval(manualTime, previousEnd)
+
+        assertEquals(previousEnd, start)
+        assertEquals(manualTime, end)
+        assertFalse(HealthConnectSyncPolicy.intervalsOverlap(
+            Instant.parse("2026-12-31T12:01:00Z"), previousEnd, start, end,
+        ))
+    }
+
+    @Test
+    fun stepsArrivingDuringReadStayInANewBatchAndRemainLiveOnTopOfCheckpoint() {
         val firstTime = Instant.parse("2026-12-31T12:01:00Z")
         val afterSnapshot = Instant.parse("2026-12-31T12:02:00Z")
         val beforeUpload = HealthConnectSyncPolicy.append(
@@ -246,6 +382,9 @@ class HealthConnectSyncPolicyTest {
         assertEquals(firstTime, sealedForUpload.start)
         assertEquals(25L, whileUploadRuns.active.count)
         assertEquals(afterSnapshot, whileUploadRuns.active.start)
-        assertEquals(1_025, HealthConnectSyncPolicy.totalAtCheckpoint(1_000, 700, 725))
+        assertEquals(1_025, HealthConnectSyncPolicy.totalFromAggregateAndLiveDelta(1_000, 25))
+        assertEquals(980, HealthConnectSyncPolicy.totalFromAggregateAndLiveDelta(1_000, -20))
+        assertEquals(0, HealthConnectSyncPolicy.totalFromAggregateAndLiveDelta(0, -20))
+        assertEquals(Int.MAX_VALUE, HealthConnectSyncPolicy.totalFromAggregateAndLiveDelta(Int.MAX_VALUE, 20))
     }
 }

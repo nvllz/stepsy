@@ -27,6 +27,8 @@ import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import android.util.Log
 import android.widget.Toast
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import androidx.core.content.ContextCompat
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.MainActivity
@@ -67,6 +69,12 @@ internal class MotionService : Service() {
     private var mSensorManager: SensorManager? = null
     private var mCachedLive = false
 
+    // Original Stepsy sensor totals remain independent from Health Connect aggregate/display totals.
+    private var mLocalSensorSteps = 0
+    private var mLocalSensorDate = ""
+    private var lastLocalSensorCacheWriteTime = 0L
+    private var healthConnectCoordinator: HealthConnectSyncCoordinator? = null
+
     private val pauseChannelId = "com.nvllz.stepsy.PAUSE_CHANNEL_ID"
     private val pauseNotificationId = 3844
     private val notificationUpdateInterval: Long
@@ -103,6 +111,16 @@ internal class MotionService : Service() {
                 AppPreferences.date = mCurrentDate
             }
 
+            restoreLocalSensorState(mCurrentDate)
+            // Rebase the service date before starting the coordinator or registering the sensor.
+            rollOverDayIfNeeded()
+            // A stored Health Connect checkpoint is only a display starting point. The separate
+            // local sensor baseline remains the source for Stepsy's own history and uploads.
+            mTodaysSteps = if (AppPreferences.healthConnectReadEnabled &&
+                AppPreferences.healthConnectDate == mCurrentDate
+            ) AppPreferences.healthConnectSteps else mLocalSensorSteps
+            AppPreferences.steps = mTodaysSteps
+
             refreshCachedSettings(force = true)
             seedSlots()
             recalcBaseTotal()
@@ -118,19 +136,14 @@ internal class MotionService : Service() {
 
             val sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager
                 ?: throw IllegalStateException("Could not get sensor service")
+            val hasSensorPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+                ContextCompat.checkSelfPermission(this@MotionService, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+            val stepSensor = if (packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_COUNTER) && hasSensorPermission) {
+                sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+            } else null
 
-            if (packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_COUNTER) &&
-                (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || ContextCompat.checkSelfPermission(this@MotionService, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED)
-            ) {
+            if (stepSensor != null) {
                 Log.d(TAG, "Using step counter sensor")
-                val mStepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
-
-                if (mStepSensor == null) {
-                    toastOnMain(R.string.no_sensor)
-                    stopSelf()
-                    return@post
-                }
-
                 mSensorManager = sensorManager
                 mListener = object : SensorEventListener {
                     override fun onSensorChanged(event: SensorEvent) {
@@ -139,15 +152,59 @@ internal class MotionService : Service() {
 
                     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
                 }
-
-                sensorManager.registerListener(mListener, mStepSensor, SensorManager.SENSOR_DELAY_UI, 1000000, handler)
-            } else {
+                val registered = sensorManager.registerListener(
+                    mListener, stepSensor, SensorManager.SENSOR_DELAY_UI, 1_000_000, handler,
+                )
+                if (!registered) {
+                    mSensorManager = null
+                    if (!AppPreferences.healthConnectReadEnabled) {
+                        toastOnMain(R.string.no_sensor)
+                        stopSelf()
+                        return@post
+                    }
+                    Log.w(TAG, "Could not register the built-in sensor; continuing with Health Connect reading")
+                }
+            } else if (!AppPreferences.healthConnectReadEnabled) {
+                if (packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_COUNTER) && !hasSensorPermission) {
+                    toastOnMain(R.string.step_sensor_permission_required)
+                } else {
+                    toastOnMain(R.string.no_sensor)
+                }
                 stopSelf()
                 return@post
+            } else {
+                // A read-only Health Connect setup can still display external step aggregates on
+                // devices without a hardware step counter. Local tracking remains untouched.
+                Log.i(TAG, "No built-in step counter available; continuing with Health Connect")
             }
 
-            activityRecognitionManager = ActivityRecognitionManager(this@MotionService)
-            activityRecognitionManager.start()
+            healthConnectCoordinator = HealthConnectSyncCoordinator(
+                context = applicationContext,
+                handler = handler,
+                onAggregateCheckpoint = { date, aggregate, _, liveDeltaDuringRead ->
+                    applyHealthConnectCheckpoint(date, aggregate, liveDeltaDuringRead)
+                },
+                currentLiveSteps = { mTodaysSteps },
+                onSyncError = { message, error ->
+                    if (error == null) Log.w(TAG, message) else Log.w(TAG, message, error)
+                },
+            )
+            healthConnectCoordinator?.start(
+                syncEnabled = AppPreferences.healthConnectEnabled,
+                mode = AppPreferences.healthConnectSyncMode,
+                intervalMinutes = AppPreferences.healthConnectSyncIntervalMinutes,
+                localDate = mCurrentDate,
+                localSensorSteps = mLocalSensorSteps,
+            )
+
+            if (mSensorManager != null && ::mListener.isInitialized) {
+                activityRecognitionManager = ActivityRecognitionManager(
+                    this@MotionService,
+                    onWalkingStopped = { handler.post { scheduleSensorIdleHealthConnectSync() } },
+                    onWalkingStarted = { handler.post { cancelSensorIdleHealthConnectSync() } },
+                )
+                activityRecognitionManager.start()
+            }
         }
     }
 
@@ -155,6 +212,22 @@ internal class MotionService : Service() {
     private lateinit var handler: Handler
     private val delayedWriteRunnable = Runnable {
         handleStepUpdate(delayedTrigger = true)
+    }
+    // Fallback for builds/devices where ActivityRecognition does not report a walking-stop event.
+    // Flush the current sensor batch after the same idle window, without waiting for the long interval.
+    private val sensorIdleHealthConnectSync = Runnable {
+        if (AppPreferences.healthConnectWriteEnabled) {
+            healthConnectCoordinator?.requestSyncNow(HealthConnectSyncTrigger.ACTIVITY_IDLE)
+        }
+    }
+
+    private fun scheduleSensorIdleHealthConnectSync() {
+        handler.removeCallbacks(sensorIdleHealthConnectSync)
+        handler.postDelayed(sensorIdleHealthConnectSync, HealthConnectSyncPolicy.ACTIVITY_IDLE_DELAY_MS)
+    }
+
+    private fun cancelSensorIdleHealthConnectSync() {
+        handler.removeCallbacks(sensorIdleHealthConnectSync)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -169,10 +242,20 @@ internal class MotionService : Service() {
 
             refreshCachedSettings()
             val delta = deltaFresh(value)
-            if (mCachedVehicleFilter && activityRecognitionManager.isInVehicle) return
+            if (mCachedVehicleFilter && this::activityRecognitionManager.isInitialized && activityRecognitionManager.isInVehicle) return
 
             rollOverDayIfNeeded()
-            mTodaysSteps += delta
+            if (delta > 0) {
+                if (mLocalSensorDate != mCurrentDate) restoreLocalSensorState(mCurrentDate)
+                mLocalSensorSteps = (mLocalSensorSteps.toLong() + delta.toLong())
+                    .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                mLocalSensorDate = mCurrentDate
+                persistLocalSensorCache(force = false)
+                healthConnectCoordinator?.onSensorDelta(delta, eventTimestamp)
+                scheduleSensorIdleHealthConnectSync()
+            }
+            mTodaysSteps = (mTodaysSteps.toLong() + delta.toLong())
+                .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             if (delta > 0 && mCachedHourly == true) recordSlot(eventTimestamp, delta)
             checkMilestones()
 
@@ -244,24 +327,29 @@ internal class MotionService : Service() {
     private val widgetsUpdateInterval: Long
         get() = if (isBatterySavingEnabled(this)) 15_000L else 7_500L
 
-    private fun handleStepUpdate(manualStepCountChange: Boolean = false, delayedTrigger: Boolean = false) {
+    private fun handleStepUpdate(
+        manualStepCountChange: Boolean = false,
+        delayedTrigger: Boolean = false,
+        forceUpdate: Boolean = false,
+    ) {
         val currentTime = System.currentTimeMillis()
         rollOverDayIfNeeded(currentTime)
 
-        if (currentTime - lastSharedPrefsWriteTime >= dataStoreWriteInterval && !manualStepCountChange) {
+        if (forceUpdate || (currentTime - lastSharedPrefsWriteTime >= dataStoreWriteInterval && !manualStepCountChange)) {
             AppPreferences.steps = mTodaysSteps
             lastSharedPrefsWriteTime = currentTime
         }
 
-        if (currentTime - lastDbWriteTime >= dbWriteInterval || manualStepCountChange) {
+        if (forceUpdate || currentTime - lastDbWriteTime >= dbWriteInterval || manualStepCountChange) {
             if (!mImportHold) {
-                Database.getInstance(this).addEntry(mCurrentDate, mTodaysSteps)
+                Database.getInstance(this).addLocalSensorEntry(mCurrentDate, mLocalSensorSteps)
+                persistLocalSensorCache(force = true)
                 flushSlots()
             }
             lastDbWriteTime = currentTime
         }
 
-        if (currentTime - lastWidgetUpdateTime >= widgetsUpdateInterval || delayedTrigger || manualStepCountChange) {
+        if (forceUpdate || currentTime - lastWidgetUpdateTime >= widgetsUpdateInterval || delayedTrigger || manualStepCountChange) {
             updateAllWidgets()
             lastWidgetUpdateTime = currentTime
         }
@@ -273,19 +361,23 @@ internal class MotionService : Service() {
         val todayStr = Util.todayDateString()
         if (todayStr == mCurrentDate) return
 
+        val database = Database.getInstance(this)
         if (!mImportHold) {
-            Database.getInstance(this).addEntry(mCurrentDate, mTodaysSteps)
+            database.addLocalSensorEntry(mCurrentDate, mLocalSensorSteps)
+            persistLocalSensorCache(force = true)
             flushSlots()
         }
 
         lastDbWriteTime = currentTime
+        mCurrentDate = todayStr
+        restoreLocalSensorState(todayStr)
+        val localSteps = mLocalSensorSteps
+        val hasCurrentHealthCheckpoint = AppPreferences.healthConnectReadEnabled &&
+            AppPreferences.healthConnectDate == todayStr
+        mTodaysSteps = if (hasCurrentHealthCheckpoint) AppPreferences.healthConnectSteps else localSteps
+        val isNewDay = localSteps == 0
 
-        val existingSteps = Database.getInstance(this).getSumSteps(todayStr, todayStr)
-        val isNewDay = existingSteps == 0
-
-        mTodaysSteps = existingSteps
-
-        if (todayStr > mCurrentDate) {
+        if (todayStr > AppPreferences.date) {
             if (isNewDay) {
                 goalReachedToday = false
                 GoalNotificationWorker.resetEncouragingNotificationFlags()
@@ -298,14 +390,97 @@ internal class MotionService : Service() {
             goalReachedToday = target > 0 && mTodaysSteps >= target
         }
 
-        mCurrentDate = todayStr
         seedSlots()
         AppPreferences.date = mCurrentDate
         AppPreferences.steps = mTodaysSteps
-
         recalcBaseTotal()
         checkMilestones()
         lastSharedPrefsWriteTime = currentTime.also { lastDbWriteTime = it }
+        healthConnectCoordinator?.requestSyncNow(HealthConnectSyncTrigger.APP_OPEN)
+    }
+
+    /**
+     * Restore only original Stepsy sensor data. If a day is known to contain an imported Health
+     * Connect aggregate and has no separate local row/cache, return a zero live baseline without
+     * copying the imported aggregate into the local history.
+     */
+    private fun restoreLocalSensorState(date: String) {
+        mLocalSensorDate = date
+        if (AppPreferences.builtInSensorDate == date) {
+            mLocalSensorSteps = AppPreferences.builtInSensorSteps
+            return
+        }
+        val database = Database.getInstance(this)
+        val local = runCatching { database.loadLocalSensorStepsForDate(date) }
+            .onFailure { Log.w(TAG, "Could not restore Stepsy's local sensor total for $date", it) }
+            .getOrNull()
+        val hasStoredLocalHistory = runCatching { database.hasLocalSensorHistoryForDate(date) }
+            .onFailure { Log.w(TAG, "Could not inspect local history presence for $date", it) }
+            .getOrDefault(true)
+        val isImportedDate = runCatching { database.hasHealthConnectReadDate(date) }
+            .onFailure { Log.w(TAG, "Could not inspect Health Connect provenance for $date", it) }
+            .getOrDefault(true)
+
+        // Older versions may have the current local total in preferences before a daily History
+        // row has been committed. Reuse it only when no local row exists and this date was never
+        // marked as a Health Connect import; never turn an imported aggregate into sensor data.
+        mLocalSensorSteps = when {
+            local == null -> 0
+            local > 0 || hasStoredLocalHistory || isImportedDate -> local
+            HealthConnectSyncPolicy.mayUseDisplayedTotalAsLocalFallback(
+                appDateMatches = AppPreferences.date == date,
+                healthConnectReadEnabled = AppPreferences.healthConnectReadEnabled,
+                healthConnectCheckpointDateMatches = AppPreferences.healthConnectDate == date,
+            ) -> AppPreferences.steps.coerceAtLeast(0)
+            else -> local
+        }
+        if (local != null) persistLocalSensorCache(force = true)
+    }
+
+    private fun persistLocalSensorCache(force: Boolean) {
+        if (mLocalSensorDate.isEmpty()) return
+        val now = System.currentTimeMillis()
+        if (force || now - lastLocalSensorCacheWriteTime >= dataStoreWriteInterval) {
+            AppPreferences.builtInSensorDate = mLocalSensorDate
+            AppPreferences.builtInSensorSteps = mLocalSensorSteps.coerceAtLeast(0)
+            lastLocalSensorCacheWriteTime = now
+        }
+    }
+
+    /** Reconcile the visible total only; local sensor history remains separately stored. */
+    private fun applyHealthConnectCheckpoint(date: String, aggregate: Int, liveDeltaDuringRead: Int) {
+        val today = Util.todayDateString()
+        if (date != today) return
+        if (mCurrentDate != today) rollOverDayIfNeeded()
+        if (mCurrentDate != today) return
+
+        // Record provenance before persisting the visible total. If the service restarts before
+        // a local sensor row exists, AppPreferences.steps must not be mistaken for Stepsy data.
+        runCatching { Database.getInstance(this).markHealthConnectReadDate(date) }
+            .onFailure { Log.w(TAG, "Could not mark today's Health Connect checkpoint as imported", it) }
+
+        val previousSteps = mTodaysSteps
+        // A successful checkpoint is authoritative. Local sensor deltas continue updating the
+        // live counter between checkpoints, but must not be added here because Health Connect may
+        // already contain the phone's independently recorded steps for the same interval.
+        mTodaysSteps = HealthConnectSyncPolicy.totalFromAggregateAndLiveDelta(
+            aggregateSteps = aggregate,
+            liveDelta = liveDeltaDuringRead,
+        )
+        AppPreferences.healthConnectDate = date
+        // Store only the fixed Health Connect checkpoint. The in-flight live delta remains local
+        // and provisional until the next successful checkpoint reconciles it.
+        AppPreferences.healthConnectSteps = aggregate.coerceAtLeast(0)
+
+        val target = mCachedDailyTarget
+        if (target > 0 && mTodaysSteps >= target && previousSteps < target && !goalReachedToday) {
+            goalReachedToday = true
+            GoalNotificationWorker.showDailyGoalNotification(this, target)
+        } else {
+            goalReachedToday = target > 0 && mTodaysSteps >= target
+        }
+        checkMilestones()
+        handleStepUpdate(forceUpdate = true)
     }
 
     private fun updateAllWidgets() {
@@ -472,6 +647,38 @@ internal class MotionService : Service() {
     private fun handleStartCommand(intent: Intent?) {
         intent?.let {
             when (it.action) {
+                ACTION_HEALTH_CONNECT_SETTINGS_CHANGED -> {
+                    refreshCachedSettings(force = true)
+                    healthConnectCoordinator?.configure(
+                        syncEnabled = AppPreferences.healthConnectEnabled,
+                        mode = AppPreferences.healthConnectSyncMode,
+                        intervalMinutes = AppPreferences.healthConnectSyncIntervalMinutes,
+                        localDate = mCurrentDate,
+                        localSensorSteps = mLocalSensorSteps,
+                        syncNow = true,
+                    )
+                    if (::activityRecognitionManager.isInitialized) {
+                        activityRecognitionManager.stop()
+                        activityRecognitionManager.start()
+                    }
+                    return
+                }
+                ACTION_HEALTH_CONNECT_INTERVAL_CHANGED -> {
+                    refreshCachedSettings(force = true)
+                    healthConnectCoordinator?.configure(
+                        syncEnabled = AppPreferences.healthConnectEnabled,
+                        mode = AppPreferences.healthConnectSyncMode,
+                        intervalMinutes = AppPreferences.healthConnectSyncIntervalMinutes,
+                        localDate = mCurrentDate,
+                        localSensorSteps = mLocalSensorSteps,
+                        syncNow = false,
+                    )
+                    return
+                }
+                ACTION_FLUSH_HEALTH_CONNECT -> {
+                    healthConnectCoordinator?.requestSyncNow(HealthConnectSyncTrigger.APP_OPEN)
+                    return
+                }
                 ACTION_SUBSCRIBE -> receiver = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     it.getParcelableExtra(MainActivity.RECEIVER_TAG, ResultReceiver::class.java)
                 } else {
@@ -557,6 +764,11 @@ internal class MotionService : Service() {
                 AppPreferences.steps = mTodaysSteps
                 AppPreferences.date = mCurrentDate
                 if (it.hasExtra(KEY_STEPS)) {
+                    // FORCE_UPDATE with a step value is used by backup import and debug data
+                    // replacement. Its supplied value is Stepsy-owned input, not an HC aggregate.
+                    mLocalSensorDate = mCurrentDate
+                    mLocalSensorSteps = mTodaysSteps.coerceAtLeast(0)
+                    persistLocalSensorCache(force = true)
                     seedSlots()
                     mLastNotifiedMilestone = AppPreferences.lastNotifiedMilestone
                     goalReachedToday = AppPreferences.dailyGoalNotification
@@ -571,10 +783,15 @@ internal class MotionService : Service() {
             if (it.hasExtra("MANUAL_STEP_COUNT_CHANGE")) {
                 val newSteps = it.getIntExtra(KEY_STEPS, mTodaysSteps)
                 val diff = newSteps - mTodaysSteps
-                if (diff != 0 && mCachedHourly == true) {
+                if (diff != 0) {
                     val minute = Util.dateAndMinuteFor(System.currentTimeMillis()).second
                     runCatching { Database.getInstance(this).addAdjust(mCurrentDate, minute, diff) }
-                        .onFailure { Log.w(TAG, "Failed to record hourly adjustment", it) }
+                        .onFailure { Log.w(TAG, "Failed to record manual step adjustment", it) }
+                    mLocalSensorDate = mCurrentDate
+                    mLocalSensorSteps = (mLocalSensorSteps.toLong() + diff.toLong())
+                        .coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+                    persistLocalSensorCache(force = true)
+                    if (diff > 0) healthConnectCoordinator?.onManualStepsAdded(mCurrentDate, diff)
                 }
                 mTodaysSteps = newSteps
                 mLastSteps = -1
@@ -818,6 +1035,29 @@ internal class MotionService : Service() {
         isRunning = false
         stopTimedPauseMonitoring()
         MidnightResetReceiver.cancelMidnightAlarm(this)
+        if (::handler.isInitialized) {
+            // A shutdown must persist pending batches, not trigger a last-moment upload.
+            handler.removeCallbacks(sensorIdleHealthConnectSync)
+            val finished = CountDownLatch(1)
+            if (handler.post {
+                    healthConnectCoordinator?.close() // Persists pending batches; does not upload.
+                    persistLocalSensorCache(force = true)
+                    if (!mImportHold && mCurrentDate.isNotEmpty()) {
+                        runCatching {
+                            Database.getInstance(this@MotionService).addLocalSensorEntry(mCurrentDate, mLocalSensorSteps)
+                            flushSlots()
+                        }.onFailure { Log.w(TAG, "Could not persist local sensor history on shutdown", it) }
+                    }
+                    finished.countDown()
+                }
+            ) {
+                runCatching { finished.await(2, TimeUnit.SECONDS) }
+            } else {
+                healthConnectCoordinator?.close()
+            }
+        } else {
+            healthConnectCoordinator?.close()
+        }
         if (::mListener.isInitialized) mSensorManager?.unregisterListener(mListener)
         if (::activityRecognitionManager.isInitialized) activityRecognitionManager.stop()
         if (::handler.isInitialized) handler.removeCallbacksAndMessages(null)
@@ -837,6 +1077,9 @@ internal class MotionService : Service() {
         internal const val EXTRA_SUPPRESS_TOAST = "SUPPRESS_TOAST"
         internal const val ACTION_IMPORT_HOLD = "com.nvllz.stepsy.action.IMPORT_HOLD"
         internal const val EXTRA_IMPORT_HOLD = "IMPORT_HOLD"
+        internal const val ACTION_HEALTH_CONNECT_SETTINGS_CHANGED = "com.nvllz.stepsy.action.HEALTH_CONNECT_SETTINGS_CHANGED"
+        internal const val ACTION_HEALTH_CONNECT_INTERVAL_CHANGED = "com.nvllz.stepsy.action.HEALTH_CONNECT_INTERVAL_CHANGED"
+        internal const val ACTION_FLUSH_HEALTH_CONNECT = "com.nvllz.stepsy.action.FLUSH_HEALTH_CONNECT"
         @Volatile internal var isRunning = false
         private const val PAUSE_ALARM_REQ = 4201
         private const val FOREGROUND_ID = 3843

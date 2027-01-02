@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.nvllz.stepsy.R
+import com.nvllz.stepsy.service.HealthConnectHistorySyncWork
 import com.nvllz.stepsy.service.MotionService
 import com.nvllz.stepsy.service.StepSnapshot
 import com.nvllz.stepsy.service.StepUpdates
@@ -55,6 +56,9 @@ internal class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         requestHealthConnectStepFlush()
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { HealthConnectHistorySyncWork.resumeIfPermissionsGranted(applicationContext) }
+        }
     }
 
     private fun requestHealthConnectStepFlush() {
