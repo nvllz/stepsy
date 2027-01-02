@@ -2,7 +2,10 @@ package com.nvllz.stepsy.ui
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.material3.TextButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -54,9 +57,18 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import com.nvllz.stepsy.BuildConfig
 import com.nvllz.stepsy.R
+import com.nvllz.stepsy.service.HealthConnectConnectionStatus
+import com.nvllz.stepsy.service.HealthConnectManager
+import com.nvllz.stepsy.service.HealthConnectSyncPolicy
+import com.nvllz.stepsy.service.HealthConnectSyncMode
+import com.nvllz.stepsy.service.HealthConnectHistorySyncPlan
+import com.nvllz.stepsy.service.HealthConnectHistorySyncWork
+import com.nvllz.stepsy.service.HealthConnectAvailability
 import com.nvllz.stepsy.service.MotionService
 import com.nvllz.stepsy.service.isPlayServicesAvailable
 import com.nvllz.stepsy.ui.components.ChoiceDialog
@@ -113,6 +125,25 @@ fun SettingsScreen(onBack: () -> Unit) {
     val storedDayStartHour by prefsState({ AppPreferences.dayStartHourFlow() }, { AppPreferences.dayStartHour })
     val storedVehicleFilter by prefsState({ AppPreferences.vehicleFilterEnabledFlow() }, { AppPreferences.vehicleFilterEnabled })
     val storedHourlyBreakdown by prefsState({ AppPreferences.hourlyBreakdownFlow() }, { AppPreferences.hourlyBreakdown })
+    val healthConnectSyncEnabled by prefsState({ AppPreferences.healthConnectEnabledFlow() }, { AppPreferences.healthConnectEnabled })
+    val healthConnectSyncMode by prefsState({ AppPreferences.healthConnectSyncModeFlow() }, { AppPreferences.healthConnectSyncMode })
+    val healthConnectSyncIntervalMinutes by prefsState(
+        { AppPreferences.healthConnectSyncIntervalMinutesFlow() },
+        { AppPreferences.healthConnectSyncIntervalMinutes },
+    )
+    val healthConnectOldDataUploaded by prefsState({ AppPreferences.healthConnectOldDataUploadedFlow() }, { AppPreferences.healthConnectOldDataUploaded })
+    val healthConnectHistorySyncRequested by prefsState(
+        { AppPreferences.healthConnectHistorySyncRequestedFlow() },
+        { AppPreferences.healthConnectHistorySyncRequested },
+    )
+    val healthConnectHistorySyncStatus by prefsState(
+        { AppPreferences.healthConnectHistorySyncStatusFlow() },
+        { AppPreferences.healthConnectHistorySyncStatus },
+    )
+    val healthConnectHistorySyncError by prefsState(
+        { AppPreferences.healthConnectHistorySyncErrorFlow() },
+        { AppPreferences.healthConnectHistorySyncError },
+    )
 
     val imperial = storedUnitSystem == UnitSystem.IMPERIAL
     val fullBuild = BuildConfig.HAS_PROPRIETARY_LIBRARIES
@@ -154,6 +185,20 @@ fun SettingsScreen(onBack: () -> Unit) {
             .map { (value, label) -> value.toInt() to label }
     }
     val languageOptions = remember(ctx) { entriesZip(ctx, R.array.language_names, R.array.language_values) }
+    val healthConnectSyncIntervalSummary = stringResource(
+        R.string.health_connect_sync_interval_summary,
+        healthConnectSyncIntervalMinutes,
+    )
+    val healthConnectModeSummary = when (healthConnectSyncMode) {
+        HealthConnectSyncMode.READ_AND_WRITE -> stringResource(R.string.health_connect_mode_both)
+        HealthConnectSyncMode.READ_ONLY -> stringResource(R.string.health_connect_mode_read_only)
+        HealthConnectSyncMode.WRITE_ONLY -> stringResource(R.string.health_connect_mode_write_only)
+    }
+    val healthConnectModeOptions = listOf(
+        HealthConnectSyncMode.READ_AND_WRITE to stringResource(R.string.health_connect_mode_both),
+        HealthConnectSyncMode.READ_ONLY to stringResource(R.string.health_connect_mode_read_only),
+        HealthConnectSyncMode.WRITE_ONLY to stringResource(R.string.health_connect_mode_write_only),
+    )
 
     val is24 = android.text.format.DateFormat.is24HourFormat(ctx)
     val dayStartTimeFormat = remember(ctx, is24) {
@@ -169,6 +214,201 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     var activeDialog by remember { mutableStateOf<SettingsDialogState?>(null) }
     val toast = LocalToast.current
+    val healthConnectManager = remember(ctx) { HealthConnectManager(ctx) }
+    var healthConnectStatus by remember { mutableStateOf(HealthConnectConnectionStatus.PERMISSION_REQUIRED) }
+    var pendingOldDataUpload by rememberSaveable { mutableStateOf(false) }
+
+    val sendHealthConnectServiceAction: (String) -> Unit = { action ->
+        runCatching {
+            ContextCompat.startForegroundService(
+                ctx,
+                Intent(ctx, MotionService::class.java).setAction(action),
+            )
+        }
+    }
+
+    val refreshHealthConnectStatus: () -> Unit = {
+        scope.launch {
+            val wasConnected = withContext(Dispatchers.IO) { AppPreferences.healthConnectWasConnected }
+            val status = withContext(Dispatchers.IO) {
+                healthConnectManager.connectionStatus(
+                    wasConnected,
+                    needsRead = AppPreferences.healthConnectEnabled && AppPreferences.healthConnectSyncMode.readsAggregates,
+                    needsWrite = AppPreferences.healthConnectEnabled && AppPreferences.healthConnectSyncMode.writesSteps,
+                )
+            }
+            if (status == HealthConnectConnectionStatus.CONNECTED && !wasConnected) {
+                withContext(Dispatchers.IO) { AppPreferences.healthConnectWasConnected = true }
+            }
+            healthConnectStatus = status
+        }
+    }
+
+    val runHistorySync: () -> Unit = {
+        if (!healthConnectHistorySyncRequested ||
+            healthConnectHistorySyncStatus == HealthConnectHistorySyncWork.STATUS_FAILED ||
+            healthConnectHistorySyncStatus == HealthConnectHistorySyncWork.STATUS_PERMISSION_REQUIRED
+        ) {
+            runCatching {
+                HealthConnectHistorySyncWork.enqueue(ctx, AppPreferences.healthConnectSyncMode)
+                toast.show(ctx.getString(R.string.health_connect_history_started), ToastKind.SUCCESS)
+            }.onFailure { error ->
+                Log.e("StepsyHealthConnect", "Could not enqueue historical Health Connect sync", error)
+                AppPreferences.healthConnectHistorySyncRequested = false
+                AppPreferences.healthConnectHistorySyncStatus = HealthConnectHistorySyncWork.STATUS_FAILED
+                toast.show(
+                    ctx.getString(R.string.health_connect_backfill_error_detail, error.message ?: error.javaClass.simpleName),
+                    ToastKind.ERROR,
+                )
+            }
+        }
+        pendingOldDataUpload = false
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = androidx.health.connect.client.PermissionController.createRequestPermissionResultContract(),
+    ) { _ ->
+        scope.launch {
+            val permissions = withContext(Dispatchers.IO) {
+                val mode = AppPreferences.healthConnectSyncMode
+                val historyPlan = HealthConnectHistorySyncPlan.forMode(mode)
+                val readRequired = if (pendingOldDataUpload) {
+                    historyPlan.requiresReadStepsPermission
+                } else {
+                    AppPreferences.healthConnectEnabled && mode.readsAggregates
+                }
+                val writeRequired = if (pendingOldDataUpload) {
+                    historyPlan.requiresWriteStepsPermission
+                } else {
+                    AppPreferences.healthConnectEnabled && mode.writesSteps
+                }
+                val readGranted = !readRequired || healthConnectManager.hasReadStepsPermission()
+                val writeGranted = !writeRequired || healthConnectManager.hasWriteStepsPermission()
+                val historyGranted = !pendingOldDataUpload || !historyPlan.requiresHistoryPermission ||
+                    healthConnectManager.hasReadHealthDataHistoryPermission()
+                if (!readGranted || !writeGranted || !historyGranted) {
+                    Log.w(
+                        "StepsyHealthConnect",
+                        "Permission request incomplete: READ_STEPS=$readGranted, WRITE_STEPS=$writeGranted, READ_HEALTH_DATA_HISTORY=$historyGranted, mode=${mode.key}, history=$pendingOldDataUpload",
+                    )
+                }
+                readGranted && writeGranted && historyGranted
+            }
+            if (permissions) {
+                withContext(Dispatchers.IO) { AppPreferences.healthConnectWasConnected = true }
+                sendHealthConnectServiceAction(MotionService.ACTION_HEALTH_CONNECT_SETTINGS_CHANGED)
+            }
+            if (pendingOldDataUpload && permissions) {
+                runHistorySync()
+            } else if (pendingOldDataUpload) {
+                pendingOldDataUpload = false
+                AppPreferences.healthConnectHistorySyncRequested = true
+                AppPreferences.healthConnectHistorySyncStatus = HealthConnectHistorySyncWork.STATUS_PERMISSION_REQUIRED
+                toast.show(ctx.getString(R.string.health_connect_permission_not_granted), ToastKind.ERROR)
+            }
+            refreshHealthConnectStatus()
+        }
+    }
+
+    val requestHealthConnectAccess: () -> Unit = {
+        scope.launch {
+            when (withContext(Dispatchers.IO) { healthConnectManager.availability() }) {
+                HealthConnectAvailability.AVAILABLE -> {
+                    val mode = AppPreferences.healthConnectSyncMode
+                    val historyPlan = HealthConnectHistorySyncPlan.forMode(mode)
+                    val historyFeatureAvailable = pendingOldDataUpload && withContext(Dispatchers.IO) {
+                        healthConnectManager.canReadHealthDataHistory()
+                    }
+                    if (pendingOldDataUpload && !historyFeatureAvailable) {
+                        pendingOldDataUpload = false
+                        HealthConnectHistorySyncWork.waitingForPermissions()
+                        toast.show(
+                            ctx.getString(R.string.health_connect_history_permission_unavailable),
+                            ToastKind.ERROR,
+                        )
+                        return@launch
+                    }
+                    val missing = withContext(Dispatchers.IO) {
+                        buildSet {
+                            val readRequired = if (pendingOldDataUpload) {
+                                historyPlan.requiresReadStepsPermission
+                            } else {
+                                AppPreferences.healthConnectEnabled && mode.readsAggregates
+                            }
+                            val writeRequired = if (pendingOldDataUpload) {
+                                historyPlan.requiresWriteStepsPermission
+                            } else {
+                                AppPreferences.healthConnectEnabled && mode.writesSteps
+                            }
+                            if (readRequired && !healthConnectManager.hasReadStepsPermission()) {
+                                add(HealthConnectManager.READ_STEPS_PERMISSION)
+                            }
+                            if (writeRequired && !healthConnectManager.hasWriteStepsPermission()) {
+                                add(HealthConnectManager.WRITE_STEPS_PERMISSION)
+                            }
+                            // Request extended-history access whenever the user explicitly enables
+                            // historical sync, even in READ_ONLY or WRITE_ONLY advanced mode.
+                            if (pendingOldDataUpload && historyPlan.requiresHistoryPermission &&
+                                !healthConnectManager.hasReadHealthDataHistoryPermission()
+                            ) {
+                                add(HealthConnectManager.READ_HEALTH_DATA_HISTORY_PERMISSION)
+                            }
+                        }
+                    }
+                    if (missing.isEmpty()) {
+                        if (pendingOldDataUpload) {
+                            runHistorySync()
+                        } else {
+                            // Permissions may already have been granted before this settings
+                            // session. Still notify MotionService so the current-day checkpoint
+                            // and pending local writes start immediately.
+                            withContext(Dispatchers.IO) { AppPreferences.healthConnectWasConnected = true }
+                            sendHealthConnectServiceAction(MotionService.ACTION_HEALTH_CONNECT_SETTINGS_CHANGED)
+                            refreshHealthConnectStatus()
+                        }
+                    } else {
+                        permissionLauncher.launch(missing)
+                    }
+                }
+                HealthConnectAvailability.UPDATE_REQUIRED -> {
+                    if (pendingOldDataUpload) HealthConnectHistorySyncWork.waitingForPermissions()
+                    pendingOldDataUpload = false
+                    HealthConnectManager.openProviderUpdate(ctx)
+                    refreshHealthConnectStatus()
+                }
+                HealthConnectAvailability.UNAVAILABLE -> {
+                    if (pendingOldDataUpload) HealthConnectHistorySyncWork.waitingForPermissions()
+                    pendingOldDataUpload = false
+                    toast.show(ctx.getString(R.string.health_connect_backfill_error), ToastKind.ERROR)
+                    refreshHealthConnectStatus()
+                }
+            }
+        }
+    }
+
+    val historyNeedsAttention = healthConnectHistorySyncRequested &&
+        (healthConnectHistorySyncStatus == HealthConnectHistorySyncWork.STATUS_PERMISSION_REQUIRED ||
+            healthConnectHistorySyncStatus == HealthConnectHistorySyncWork.STATUS_FAILED)
+
+    val statusAction: () -> Unit = {
+        if (historyNeedsAttention) {
+            pendingOldDataUpload = true
+            requestHealthConnectAccess()
+        } else {
+            when (healthConnectStatus) {
+                HealthConnectConnectionStatus.CONNECTED -> HealthConnectManager.openHealthConnectSettings(ctx)
+                HealthConnectConnectionStatus.UPDATE_REQUIRED -> HealthConnectManager.openProviderUpdate(ctx)
+                HealthConnectConnectionStatus.UNAVAILABLE -> HealthConnectManager.openProviderUpdate(ctx)
+                HealthConnectConnectionStatus.PERMISSION_REQUIRED,
+                HealthConnectConnectionStatus.DISCONNECTED -> requestHealthConnectAccess()
+            }
+        }
+    }
+
+    LifecycleResumeEffect(Unit) {
+        refreshHealthConnectStatus()
+        onPauseOrDispose { }
+    }
     var showAccentSettings by rememberSaveable { mutableStateOf(false) }
     val settingsScroll = rememberScrollState()
 
@@ -301,6 +541,137 @@ fun SettingsScreen(onBack: () -> Unit) {
                         summary = firstDaySummary,
                         icon = R.drawable.ic_firstday,
                         onClick = { activeDialog = SettingsDialogState.FirstDayOfWeek },
+                    )
+                }
+
+                SectionLabel(stringResource(R.string.header_step_counting))
+
+                SettingGroup {
+                    SwitchSetting(
+                        title = stringResource(R.string.health_connect_sync_title),
+                        summary = stringResource(R.string.health_connect_sync_summary),
+                        icon = R.drawable.ic_activity,
+                        checked = healthConnectSyncEnabled,
+                        onCheckedChange = { enabled ->
+                            if (enabled) {
+                                activeDialog = SettingsDialogState.HealthConnectEnableConfirm
+                            } else {
+                                scope.launch {
+                                    AppPreferences.healthConnectEnabled = false
+                                    sendHealthConnectServiceAction(MotionService.ACTION_HEALTH_CONNECT_SETTINGS_CHANGED)
+                                    refreshHealthConnectStatus()
+                                }
+                            }
+                        },
+                    )
+
+                    SettingDivider()
+
+                    val historyChecked = healthConnectHistorySyncRequested || healthConnectOldDataUploaded || pendingOldDataUpload
+                    val historySummary = when (healthConnectHistorySyncStatus) {
+                        HealthConnectHistorySyncWork.STATUS_QUEUED -> stringResource(R.string.health_connect_history_running)
+                        HealthConnectHistorySyncWork.STATUS_RUNNING -> {
+                            val base = stringResource(R.string.health_connect_history_running)
+                            val detail = healthConnectHistorySyncError.lineSequence().firstOrNull().orEmpty().take(220)
+                            if (detail.isBlank()) base else "$base\n$detail"
+                        }
+                        HealthConnectHistorySyncWork.STATUS_RETRYING -> {
+                            val base = stringResource(R.string.health_connect_history_retrying)
+                            val detail = healthConnectHistorySyncError.lineSequence().firstOrNull().orEmpty().take(220)
+                            if (detail.isBlank()) base else "$base\n$detail"
+                        }
+                        HealthConnectHistorySyncWork.STATUS_COMPLETE -> stringResource(R.string.health_connect_history_complete)
+                        HealthConnectHistorySyncWork.STATUS_FAILED -> {
+                            val base = stringResource(R.string.health_connect_history_failed)
+                            val detail = healthConnectHistorySyncError.lineSequence().firstOrNull().orEmpty().take(220)
+                            if (detail.isBlank()) base else "$base\n$detail"
+                        }
+                        HealthConnectHistorySyncWork.STATUS_PERMISSION_REQUIRED -> stringResource(R.string.health_connect_history_permission_required)
+                        else -> if (healthConnectSyncEnabled) {
+                            stringResource(R.string.health_connect_backfill_summary)
+                        } else {
+                            stringResource(R.string.health_connect_backfill_requires_sync)
+                        }
+                    }
+                    SwitchSetting(
+                        title = stringResource(R.string.health_connect_backfill_title),
+                        summary = historySummary,
+                        icon = R.drawable.ic_auto_backups,
+                        checked = historyChecked,
+                        // Leave this interactive while permission UI is pending so the user can
+                        // cancel. The request itself is persisted and resumed by MainActivity.
+                        enabled = healthConnectSyncEnabled || historyChecked,
+                        onCheckedChange = { enabled ->
+                            if (!enabled) {
+                                pendingOldDataUpload = false
+                                HealthConnectHistorySyncWork.cancel(ctx)
+                            } else if (!historyChecked) {
+                                activeDialog = SettingsDialogState.HealthConnectBackfillConfirm
+                            }
+                        },
+                    )
+
+                    SettingDivider()
+
+                    SettingRow(
+                        title = stringResource(R.string.health_connect_sync_interval_title),
+                        summary = healthConnectSyncIntervalSummary,
+                        icon = R.drawable.ic_clock,
+                        onClick = { activeDialog = SettingsDialogState.HealthConnectSyncInterval },
+                    )
+
+                    SettingDivider()
+
+                    SettingRow(
+                        title = stringResource(R.string.health_connect_advanced_title),
+                        summary = healthConnectModeSummary,
+                        icon = R.drawable.ic_activity,
+                        onClick = { activeDialog = SettingsDialogState.HealthConnectMode },
+                    )
+
+                    SettingDivider()
+                    val (statusTitle, statusSummary, statusActionLabel) = when (healthConnectStatus) {
+                            HealthConnectConnectionStatus.CONNECTED -> Triple(
+                                stringResource(R.string.health_connect_status_connected),
+                                stringResource(R.string.health_connect_status_connected_summary),
+                                stringResource(R.string.health_connect_manage_action),
+                            )
+                            HealthConnectConnectionStatus.PERMISSION_REQUIRED -> Triple(
+                                stringResource(R.string.health_connect_status_permission_required),
+                                stringResource(R.string.health_connect_status_permission_required_summary),
+                                stringResource(R.string.health_connect_connect_action),
+                            )
+                            HealthConnectConnectionStatus.DISCONNECTED -> Triple(
+                                stringResource(R.string.health_connect_status_disconnected),
+                                stringResource(R.string.health_connect_status_disconnected_summary),
+                                stringResource(R.string.health_connect_connect_action),
+                            )
+                            HealthConnectConnectionStatus.UPDATE_REQUIRED -> Triple(
+                                stringResource(R.string.health_connect_status_update_required),
+                                stringResource(R.string.health_connect_status_update_required_summary),
+                                stringResource(R.string.health_connect_update_action),
+                            )
+                            HealthConnectConnectionStatus.UNAVAILABLE -> Triple(
+                                stringResource(R.string.health_connect_status_unavailable),
+                                stringResource(R.string.health_connect_status_unavailable_summary),
+                                stringResource(R.string.health_connect_update_action),
+                            )
+                        }
+                    SettingRow(
+                        title = statusTitle,
+                        summary = if (historyNeedsAttention) {
+                            stringResource(R.string.health_connect_history_permission_required)
+                        } else statusSummary,
+                        icon = R.drawable.ic_activity,
+                        onClick = statusAction,
+                        trailing = {
+                            TextButton(onClick = statusAction) {
+                                androidx.compose.material3.Text(
+                                    if (historyNeedsAttention) stringResource(R.string.health_connect_history_continue)
+                                    else statusActionLabel,
+                                )
+                            }
+                        },
                     )
                 }
 
@@ -574,6 +945,86 @@ fun SettingsScreen(onBack: () -> Unit) {
                     AppPreferences.dataStore.edit { prefs ->
                         prefs[AppPreferences.PreferenceKeys.FIRST_DAY_OF_WEEK] = chosen.toString()
                     }
+                }
+            },
+            onDismiss = { activeDialog = null },
+        )
+
+        SettingsDialogState.HealthConnectEnableConfirm -> StepsyDialog(
+            title = stringResource(R.string.health_connect_backup_confirm_title),
+            onDismiss = { activeDialog = null },
+            confirmText = stringResource(R.string.health_connect_backup_confirm_action),
+            onConfirm = {
+                activeDialog = null
+                scope.launch {
+                    AppPreferences.healthConnectEnabled = true
+                    sendHealthConnectServiceAction(MotionService.ACTION_HEALTH_CONNECT_SETTINGS_CHANGED)
+                    requestHealthConnectAccess()
+                }
+            },
+        ) {
+            Text(stringResource(R.string.health_connect_backup_confirm_message))
+        }
+
+        SettingsDialogState.HealthConnectBackfillConfirm -> StepsyDialog(
+            title = stringResource(R.string.health_connect_backup_confirm_title),
+            onDismiss = { activeDialog = null },
+            confirmText = stringResource(R.string.health_connect_history_continue),
+            onConfirm = {
+                activeDialog = null
+                pendingOldDataUpload = true
+                HealthConnectHistorySyncWork.waitingForPermissions()
+                requestHealthConnectAccess()
+            },
+        ) {
+            Text(stringResource(R.string.health_connect_backfill_confirm_message))
+        }
+
+        SettingsDialogState.HealthConnectMode -> ChoiceDialog(
+            title = stringResource(R.string.health_connect_advanced_title),
+            options = healthConnectModeOptions,
+            selected = healthConnectSyncMode,
+            description = stringResource(R.string.health_connect_advanced_description),
+            onSelect = { chosen ->
+                activeDialog = null
+                scope.launch {
+                    AppPreferences.healthConnectSyncMode = chosen
+                    // Users can configure direction before opting in. Do not request permissions
+                    // until global sync (or a pending history-sync request) actually needs them.
+                    if (AppPreferences.healthConnectEnabled) {
+                        sendHealthConnectServiceAction(MotionService.ACTION_HEALTH_CONNECT_SETTINGS_CHANGED)
+                        requestHealthConnectAccess()
+                    } else if (AppPreferences.healthConnectHistorySyncRequested &&
+                        AppPreferences.healthConnectHistorySyncStatus == HealthConnectHistorySyncWork.STATUS_PERMISSION_REQUIRED
+                    ) {
+                        pendingOldDataUpload = true
+                        requestHealthConnectAccess()
+                    }
+                }
+            },
+            onDismiss = { activeDialog = null },
+        )
+
+        SettingsDialogState.HealthConnectSyncInterval -> NumberFieldDialog(
+            title = stringResource(R.string.health_connect_sync_interval_title),
+            initial = healthConnectSyncIntervalMinutes.toString(),
+            suffix = stringResource(R.string.health_connect_sync_interval_unit),
+            isValid = { input ->
+                val minutes = input.toIntOrNull() ?: return@NumberFieldDialog false
+                minutes in AppPreferences.MIN_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES..
+                    AppPreferences.MAX_HEALTH_CONNECT_SYNC_INTERVAL_MINUTES
+            },
+            supporting = {
+                Text(stringResource(R.string.health_connect_sync_interval_recommended))
+            },
+            onConfirm = { input ->
+                activeDialog = null
+                scope.launch {
+                    AppPreferences.dataStore.edit { prefs ->
+                        prefs[AppPreferences.PreferenceKeys.HEALTH_CONNECT_SYNC_INTERVAL_MINUTES] =
+                            HealthConnectSyncPolicy.clampIntervalMinutes(input.toInt())
+                    }
+                    sendHealthConnectServiceAction(MotionService.ACTION_HEALTH_CONNECT_INTERVAL_CHANGED)
                 }
             },
             onDismiss = { activeDialog = null },
@@ -892,6 +1343,7 @@ private fun NumberField(
 private enum class SettingsDialogState {
     HeightMetric, HeightImperial, StepLength, Weight,
     UnitSystem, DayStartHour, DateFormat, FirstDayOfWeek, Language,
+    HealthConnectEnableConfirm, HealthConnectBackfillConfirm, HealthConnectMode, HealthConnectSyncInterval,
     HourlyOff, RestoreHints, MockData, ClearData,
 }
 

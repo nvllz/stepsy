@@ -4,11 +4,17 @@
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.WRITE_STEPS" />
+    <!-- Required for the user-requested historical Health Connect sync permission. -->
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <!-- Required by Android 14+ for WorkManager historical-sync foreground workers. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission
         android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS"
@@ -19,7 +25,11 @@
     <!-- Required Features -->
     <uses-feature
         android:name="android.hardware.sensor.stepcounter"
-        android:required="true" />
+        android:required="false" />
+
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
 
     <application
         android:name=".App"
@@ -30,6 +40,26 @@
         android:supportsRtl="true"
         android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.stepsy">
+
+        <!-- Health Connect displays this rationale from its permission-management screen. -->
+        <activity
+            android:name=".ui.HealthConnectRationaleActivity"
+            android:exported="true"
+            android:label="@string/health_connect_rationale_title">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name=".ui.HealthConnectPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".ui.HealthConnectRationaleActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Main Activity -->
         <activity
@@ -164,6 +194,12 @@
             android:name="com.nvllz.stepsy.service.MotionService"
             android:foregroundServiceType="health"
             android:exported="false" />
+
+        <!-- Long-running Health Connect history sync is hosted by WorkManager. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <service
             android:name=".service.StepsyTileService"

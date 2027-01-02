@@ -194,6 +194,16 @@ object Util {
 
     internal fun todayDateString(): String = label(System.currentTimeMillis())
 
+    internal fun labelBounds(
+        date: String,
+        referenceTimeMillis: Long = StepDayRangeResolver.referenceTimeForDate(date, ZoneId.systemDefault()),
+    ): StepDayRange = StepDayRangeResolver.resolve(
+            date = date,
+            referenceTimeMillis = referenceTimeMillis,
+            labelAt = ::label,
+            nextLabelChangeAt = { nextLabelChangeMs(it) },
+        )
+
     internal fun dateAndMinuteFor(millis: Long): Pair<String, Int> {
         val cal = Calendar.getInstance().apply { timeInMillis = millis }
         return calendarToDateString(cal) to cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)

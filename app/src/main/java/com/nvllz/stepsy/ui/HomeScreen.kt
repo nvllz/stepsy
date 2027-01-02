@@ -69,6 +69,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.components.*
+import com.nvllz.stepsy.service.HealthConnectManager
 import com.nvllz.stepsy.ui.hint.HintManager
 import com.nvllz.stepsy.ui.hint.HintMonthSwipePreview
 import com.nvllz.stepsy.ui.hint.HintStepCountPreview
@@ -78,6 +79,7 @@ import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.Database
 import com.nvllz.stepsy.util.Util
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
@@ -251,6 +253,10 @@ internal fun HomeScreen(
     val goal by goalFlow.collectAsStateWithLifecycle(remember { AppPreferences.dailyGoalTarget })
     val hourlyFlow = remember { AppPreferences.hourlyBreakdownFlow() }
     val hourlyEnabled by hourlyFlow.collectAsStateWithLifecycle(remember { AppPreferences.hourlyBreakdown })
+    val healthConnectReadFlow = remember { AppPreferences.healthConnectReadEnabledFlow() }
+    val healthConnectReadEnabled by healthConnectReadFlow.collectAsStateWithLifecycle(AppPreferences.healthConnectReadEnabled)
+    val healthConnectManager = remember(ctx) { HealthConnectManager(ctx) }
+    var healthConnectHourlyRefreshVersion by remember { mutableIntStateOf(0) }
     val dayStartFlow = remember { AppPreferences.dayStartHourFlow() }
     val dayStartHour by dayStartFlow.collectAsStateWithLifecycle(remember { AppPreferences.dayStartHour })
     var chartView by remember { mutableStateOf(loadChartView(ctx)) }
@@ -365,15 +371,69 @@ internal fun HomeScreen(
     var lastGoal by remember { mutableStateOf(goal) }
     LaunchedEffect(goal) { if (goal > 0) lastGoal = goal }
     val dayView = pickedDay != null || selection == Selection.Range(StepRange.TODAY)
-    val hourlyDayBase = rememberRefreshed(hourlyEnabled, dayView, pickedDay, selectedDate, version, dayStartHour) {
+    LaunchedEffect(hourlyEnabled, healthConnectReadEnabled, pickedDay, today) {
+        val selectedHistoricalDay = pickedDay?.takeIf { it < today }
+        if (hourlyEnabled && healthConnectReadEnabled && selectedHistoricalDay != null) {
+            val date = selectedHistoricalDay.toString()
+            try {
+                val range = Util.labelBounds(date)
+                val aggregate = withContext(Dispatchers.IO) {
+                    val total = healthConnectManager.aggregateSteps(range.start, range.end)
+                        .coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+                    val hourly = healthConnectManager.aggregateHourlySteps(range.start, range.end)
+                    total to hourly
+                }
+                withContext(Dispatchers.IO) {
+                    Database.getInstance(ctx).saveHealthConnectDay(date, aggregate.first, aggregate.second)
+                }
+                healthConnectHourlyRefreshVersion++
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the last cached hourly result visible when Health Connect is temporarily unavailable.
+            }
+        }
+    }
+
+    var healthConnectHourlyAverage by remember { mutableStateOf<HourlyAverage?>(null) }
+    LaunchedEffect(hourlyEnabled, healthConnectReadEnabled, dayView, viewSel) {
+        if (hourlyEnabled && healthConnectReadEnabled && !dayView) {
+            healthConnectHourlyAverage = null
+            try {
+                val range = withContext(Dispatchers.IO) { healthConnectHourlyRange(ctx, viewSel) }
+                val buckets = withContext(Dispatchers.IO) {
+                    healthConnectManager.aggregateHourlyStepsByDate(range.first, range.second)
+                }
+                healthConnectHourlyAverage = withContext(Dispatchers.IO) {
+                    loadHourlyAverageFromHealthConnect(ctx, viewSel, buckets)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                healthConnectHourlyAverage = null
+            }
+        } else {
+            healthConnectHourlyAverage = null
+        }
+    }
+    val hourlyDayBase = rememberRefreshed(
+        hourlyEnabled, dayView, pickedDay, selectedDate, version, dayStartHour, healthConnectHourlyRefreshVersion,
+    ) {
         if (hourlyEnabled) loadHourlyDay(ctx, if (dayView) pickedDay ?: today else today, 0) else null
     }
     val hourlyDay = remember(hourlyDayBase, steps, hourlyMode, dayView, dayStartHour) {
         if (!hourlyMode) null
         else hourlyDayBase?.let { if (it.date == today.toString()) applyHourlyLive(it, steps, dayStartHour * Database.SLOT_MINUTES) else it }
     }
-    val hourlyAverageBase = rememberRefreshed(hourlyEnabled, dayView, selection, version, dayStartHour) {
-        if (hourlyEnabled && !dayView) loadHourlyAverage(ctx, viewSel) else null
+    val localHourlyAverageBase = rememberRefreshed(
+        hourlyEnabled, dayView, selection, version, dayStartHour, healthConnectReadEnabled,
+    ) {
+        if (hourlyEnabled && !dayView && !healthConnectReadEnabled) loadHourlyAverage(ctx, viewSel) else null
+    }
+    val hourlyAverageBase = if (hourlyEnabled && !dayView && healthConnectReadEnabled) {
+        healthConnectHourlyAverage
+    } else {
+        localHourlyAverageBase
     }
     var viewedDailyDate by remember { mutableStateOf<String?>(null) }
     SideEffect {

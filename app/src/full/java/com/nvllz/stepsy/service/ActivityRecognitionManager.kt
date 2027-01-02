@@ -17,7 +17,11 @@ import com.google.android.gms.location.DetectedActivity
 import com.nvllz.stepsy.util.AppPreferences
 import kotlinx.coroutines.launch
 
-internal class ActivityRecognitionManager(private val context: Context) {
+internal class ActivityRecognitionManager(
+    private val context: Context,
+    private val onWalkingStopped: (() -> Unit)? = null,
+    private val onWalkingStarted: (() -> Unit)? = null,
+) {
 
     private var pendingIntent: PendingIntent? = null
     private var receiver: ActivityBroadcastReceiver? = null
@@ -29,6 +33,9 @@ internal class ActivityRecognitionManager(private val context: Context) {
     private var lastActivityTime: Long = 0
     private var pendingVehicleState: Boolean = false
     private val stabilityWindowMs = 12_000L
+    private var isWalking: Boolean = false
+    private var pendingWalkingState: Boolean = false
+    private var lastWalkingStateTime: Long = 0
 
     fun start() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
@@ -43,7 +50,9 @@ internal class ActivityRecognitionManager(private val context: Context) {
             return
         }
 
-        if (!AppPreferences.vehicleFilterEnabled) return
+        // The same activity stream also lets Health Connect writing flush a completed walking
+        // session. FOSS builds use a no-op implementation and do not request these updates.
+        if (!AppPreferences.vehicleFilterEnabled && !AppPreferences.healthConnectWriteEnabled) return
 
         registerReceiver()
         requestUpdates()
@@ -106,6 +115,23 @@ internal class ActivityRecognitionManager(private val context: Context) {
         }
 
         val now = System.currentTimeMillis()
+
+        val detectedWalking = when (top.type) {
+            DetectedActivity.WALKING, DetectedActivity.ON_FOOT, DetectedActivity.RUNNING -> true
+            DetectedActivity.STILL, DetectedActivity.IN_VEHICLE, DetectedActivity.ON_BICYCLE -> false
+            else -> null
+        }
+        if (detectedWalking != null) {
+            if (detectedWalking != pendingWalkingState) {
+                pendingWalkingState = detectedWalking
+                lastWalkingStateTime = now
+            } else if (detectedWalking != isWalking && now - lastWalkingStateTime >= stabilityWindowMs) {
+                val wasWalking = isWalking
+                isWalking = detectedWalking
+                if (wasWalking && !isWalking) onWalkingStopped?.invoke()
+                else if (!wasWalking && isWalking) onWalkingStarted?.invoke()
+            }
+        }
 
         if (detectedVehicle != pendingVehicleState) {
             pendingVehicleState = detectedVehicle
