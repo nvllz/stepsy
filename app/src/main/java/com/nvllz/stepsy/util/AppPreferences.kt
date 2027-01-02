@@ -151,10 +151,6 @@ object AppPreferences {
         get() = runBlocking { isPausedFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.IS_PAUSED] = value } }
 
-    /**
-     * New installations keep Health Connect fully opt-in. Existing installations retain the
-     * prior explicit read/write opt-in so rebasing does not unexpectedly disable their setup.
-     */
     fun healthConnectEnabledFlow(): Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[PreferenceKeys.HEALTH_CONNECT_GLOBAL_SYNC_ENABLED] ?: run {
             val legacyRead = prefs[PreferenceKeys.HEALTH_CONNECT_READ_ENABLED]
